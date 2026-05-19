@@ -1,0 +1,26 @@
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+.report-card {
+  padding: 20px;
+  border-radius: 12px;
+  border: 1px solid #e5e7eb;
+  box-shadow: none;
+  h3 {
+    margin: 0 0 8px;
+    font-size: 1.0625rem;
+  }
+  p {
+    margin: 0 0 16px;
+    color: #64748b;
+    font-size: 0.9375rem;
+    line-height: 1.4;
+  }
+}
+.btn-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}

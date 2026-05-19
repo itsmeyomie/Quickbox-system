@@ -1,0 +1,82 @@
+<div class="header-row">
+  <div>
+    <h1 class="page-title">Dispatches</h1>
+    <p class="page-subtitle">
+      Dispatch sheets like Citysprint — group orders, assign driver, print manifest &amp; zone counts.
+      <strong>{{ pendingCount() }}</strong> orders in pool.
+    </p>
+  </div>
+  <a mat-flat-button color="primary" routerLink="/admin/dispatch/create">Create dispatch</a>
+</div>
+
+<div class="filters">
+  <mat-form-field appearance="outline">
+    <mat-label>Search</mat-label>
+    <input matInput [formControl]="search" placeholder="Name, driver, zone" />
+  </mat-form-field>
+  <mat-form-field appearance="outline">
+    <mat-label>Zone</mat-label>
+    <mat-select [formControl]="zoneFilter">
+      <mat-option value="">All zones</mat-option>
+      @for (z of zones(); track z) {
+        <mat-option [value]="z">{{ z }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field appearance="outline">
+    <mat-label>Status</mat-label>
+    <mat-select [formControl]="statusFilter">
+      <mat-option value="">All</mat-option>
+      <mat-option value="open">Open</mat-option>
+      <mat-option value="closed">Closed</mat-option>
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field appearance="outline">
+    <mat-label>Date</mat-label>
+    <input matInput type="date" [formControl]="dateFilter" />
+  </mat-form-field>
+</div>
+
+<div class="table-card">
+  <table mat-table [dataSource]="dispatches()">
+    <ng-container matColumnDef="name">
+      <th mat-header-cell *matHeaderCellDef>Dispatch</th>
+      <td mat-cell *matCellDef="let d">
+        <a [routerLink]="['/admin/dispatch', d.id]" class="dispatch-link">{{ d.name }}</a>
+      </td>
+    </ng-container>
+    <ng-container matColumnDef="date">
+      <th mat-header-cell *matHeaderCellDef>Date</th>
+      <td mat-cell *matCellDef="let d">{{ d.date }}</td>
+    </ng-container>
+    <ng-container matColumnDef="zone">
+      <th mat-header-cell *matHeaderCellDef>Zone</th>
+      <td mat-cell *matCellDef="let d">{{ d.zone || '—' }}</td>
+    </ng-container>
+    <ng-container matColumnDef="driver">
+      <th mat-header-cell *matHeaderCellDef>Driver</th>
+      <td mat-cell *matCellDef="let d">{{ d.driverName || 'Unassigned' }}</td>
+    </ng-container>
+    <ng-container matColumnDef="orders">
+      <th mat-header-cell *matHeaderCellDef>Orders</th>
+      <td mat-cell *matCellDef="let d">{{ d.saleIds.length }}</td>
+    </ng-container>
+    <ng-container matColumnDef="status">
+      <th mat-header-cell *matHeaderCellDef>Status</th>
+      <td mat-cell *matCellDef="let d">
+        <span class="dispatch-status" [class.closed]="d.status === 'closed'">{{ d.status }}</span>
+      </td>
+    </ng-container>
+    <ng-container matColumnDef="actions">
+      <th mat-header-cell *matHeaderCellDef></th>
+      <td mat-cell *matCellDef="let d">
+        <a mat-button [routerLink]="['/admin/dispatch', d.id]">View</a>
+      </td>
+    </ng-container>
+    <tr mat-header-row *matHeaderRowDef="columns"></tr>
+    <tr mat-row *matRowDef="let row; columns: columns"></tr>
+  </table>
+  @if (!dispatches().length) {
+    <p class="empty-hint">No dispatches match your filters.</p>
+  }
+</div>

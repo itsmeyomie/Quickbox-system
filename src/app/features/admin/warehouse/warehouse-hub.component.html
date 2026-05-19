@@ -1,0 +1,27 @@
+<qbc-page-header
+  title="Warehouse"
+  subtitle="Manage warehouses, stock, receiving, and movements."
+/>
+
+<div class="hub-grid">
+  <a class="hub-card" routerLink="/admin/warehouse/warehouses">
+    <mat-icon>warehouse</mat-icon>
+    <span>Warehouses</span>
+    <span class="count">{{ data.getWarehouses().length }} sites</span>
+  </a>
+  <a class="hub-card" routerLink="/admin/warehouse/products">
+    <mat-icon>inventory_2</mat-icon>
+    <span>Products</span>
+    <span class="count">{{ data.getProducts().length }} SKUs</span>
+  </a>
+  <a class="hub-card" routerLink="/admin/warehouse/stock-movements">
+    <mat-icon>swap_horiz</mat-icon>
+    <span>Stock movements</span>
+    <span class="count">{{ data.getStockMovements().length }} events</span>
+  </a>
+  <a class="hub-card" routerLink="/admin/warehouse/receive-logs">
+    <mat-icon>inbox</mat-icon>
+    <span>Receive logs</span>
+    <span class="count">{{ data.getReceiveLogs().length }} receipts</span>
+  </a>
+</div>

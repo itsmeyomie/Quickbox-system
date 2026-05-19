@@ -1,0 +1,89 @@
+<qbc-page-header
+  title="Remittances"
+  subtitle="Merchant payouts and COD reconciliation."
+  [backLink]="'/admin/dashboard'"
+  backLabel="← Dashboard"
+/>
+
+<div class="filter-bar">
+  <mat-form-field appearance="outline">
+    <mat-label>Merchant</mat-label>
+    <mat-select [formControl]="merchantFilter">
+      <mat-option [value]="null">All</mat-option>
+      @for (m of merchants(); track m.id) {
+        <mat-option [value]="m.id">{{ m.name }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field appearance="outline">
+    <mat-label>Status</mat-label>
+    <mat-select [formControl]="statusFilter">
+      <mat-option value="all">All</mat-option>
+      <mat-option value="draft">Draft</mat-option>
+      <mat-option value="paid">Paid</mat-option>
+      <mat-option value="reversed">Reversed</mat-option>
+    </mat-select>
+  </mat-form-field>
+</div>
+
+<div class="preview-panel">
+  <h3 class="panel-title">Generate preview</h3>
+  <div class="preview-row">
+    <mat-form-field appearance="outline">
+      <mat-label>Merchant</mat-label>
+      <mat-select [formControl]="previewMerchantId">
+        <mat-option [value]="null">Select…</mat-option>
+        @for (m of merchants(); track m.id) {
+          <mat-option [value]="m.id">{{ m.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Start</mat-label>
+      <input matInput type="date" [formControl]="periodStart" />
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>End</mat-label>
+      <input matInput type="date" [formControl]="periodEnd" />
+    </mat-form-field>
+    <button mat-flat-button color="primary" type="button" (click)="openPreview()">Generate preview</button>
+  </div>
+</div>
+
+<div class="table-card">
+  <table mat-table [dataSource]="batches()">
+    <ng-container matColumnDef="merchant">
+      <th mat-header-cell *matHeaderCellDef>Merchant</th>
+      <td mat-cell *matCellDef="let row">{{ row.merchantName }}</td>
+    </ng-container>
+    <ng-container matColumnDef="period">
+      <th mat-header-cell *matHeaderCellDef>Period</th>
+      <td mat-cell *matCellDef="let row">{{ row.periodStart }} — {{ row.periodEnd }}</td>
+    </ng-container>
+    <ng-container matColumnDef="orders">
+      <th mat-header-cell *matHeaderCellDef>Orders</th>
+      <td mat-cell *matCellDef="let row">{{ row.orderCount }}</td>
+    </ng-container>
+    <ng-container matColumnDef="gross">
+      <th mat-header-cell *matHeaderCellDef>Gross COD</th>
+      <td mat-cell *matCellDef="let row">{{ row.grossCod | currency:'KES':'symbol-narrow':'1.0-0' }}</td>
+    </ng-container>
+    <ng-container matColumnDef="fees">
+      <th mat-header-cell *matHeaderCellDef>Fees</th>
+      <td mat-cell *matCellDef="let row">
+        {{ row.codFees | currency:'KES':'symbol-narrow':'1.0-0' }}
+        <span class="subfee">+ del {{ row.deliveryFees | currency:'KES':'symbol-narrow':'1.0-0' }}</span>
+      </td>
+    </ng-container>
+    <ng-container matColumnDef="net">
+      <th mat-header-cell *matHeaderCellDef>Net</th>
+      <td mat-cell *matCellDef="let row">{{ row.netPayable | currency:'KES':'symbol-narrow':'1.0-0' }}</td>
+    </ng-container>
+    <ng-container matColumnDef="status">
+      <th mat-header-cell *matHeaderCellDef>Status</th>
+      <td mat-cell *matCellDef="let row">{{ row.status }}</td>
+    </ng-container>
+    <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+    <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+  </table>
+</div>

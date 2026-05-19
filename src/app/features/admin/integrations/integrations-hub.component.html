@@ -1,0 +1,35 @@
+<qbc-page-header
+  title="Integrations"
+  subtitle="Connect sales channels, automate imports, and wire outbound events."
+/>
+
+<div class="hub-grid">
+  <a class="hub-card" routerLink="/admin/integrations/shopify">
+    <mat-icon>shopping_bag</mat-icon>
+    <span>Shopify</span>
+    <span class="count">{{ data.getIntegrations('shopify').length }} connections</span>
+  </a>
+  <a class="hub-card" routerLink="/admin/integrations/woocommerce">
+    <mat-icon>storefront</mat-icon>
+    <span>WooCommerce</span>
+    <span class="count">{{ data.getIntegrations('woocommerce').length }} connections</span>
+  </a>
+  <a class="hub-card" routerLink="/admin/merchants">
+    <mat-icon>table_chart</mat-icon>
+    <span>Google Sheets</span>
+    <span class="count">{{ data.getIntegrations('google_sheets').length }} connections</span>
+    <span class="hint">Merchant portal import and sheet sync</span>
+  </a>
+  <a class="hub-card" routerLink="/admin/integrations/webhooks">
+    <mat-icon>webhook</mat-icon>
+    <span>Webhooks</span>
+    <span class="count">{{ data.getIntegrations('webhook').length }} connections</span>
+  </a>
+  <div class="hub-card static">
+    <mat-icon>api</mat-icon>
+    <span>REST API</span>
+    <span class="count">{{ data.getIntegrations('rest_api').length }} connections</span>
+    <code class="docs-path">{{ docsPath }}</code>
+    <span class="hint">See repository documentation for bulk ingest.</span>
+  </div>
+</div>

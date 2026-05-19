@@ -1,0 +1,29 @@
+<qbc-page-header title="Waybills" subtitle="Print or download shipping labels for your orders.">
+  <button mat-stroked-button type="button" (click)="printSelected()" [disabled]="!selected().size">Print</button>
+  <button mat-stroked-button type="button" (click)="pdfSelected()" [disabled]="!selected().size">PDF</button>
+</qbc-page-header>
+
+<div class="table-card">
+  <table mat-table [dataSource]="orders()">
+    <ng-container matColumnDef="select">
+      <th mat-header-cell *matHeaderCellDef></th>
+      <td mat-cell *matCellDef="let o">
+        <mat-checkbox [checked]="selected().has(o.id)" (change)="toggle(o.id, $event.checked)" />
+      </td>
+    </ng-container>
+    <ng-container matColumnDef="orderNumber">
+      <th mat-header-cell *matHeaderCellDef>Order</th>
+      <td mat-cell *matCellDef="let o">{{ o.orderNumber }}</td>
+    </ng-container>
+    <ng-container matColumnDef="customer">
+      <th mat-header-cell *matHeaderCellDef>Customer</th>
+      <td mat-cell *matCellDef="let o">{{ o.customerName }}</td>
+    </ng-container>
+    <ng-container matColumnDef="printed">
+      <th mat-header-cell *matHeaderCellDef>Printed</th>
+      <td mat-cell *matCellDef="let o">{{ o.waybillPrinted ? 'Yes' : 'No' }}</td>
+    </ng-container>
+    <tr mat-header-row *matHeaderRowDef="columns"></tr>
+    <tr mat-row *matRowDef="let row; columns: columns"></tr>
+  </table>
+</div>

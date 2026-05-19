@@ -1,0 +1,81 @@
+<div class="print-toolbar no-print">
+  <strong>Waybills ({{ sales().length }})</strong>
+  <div class="print-toolbar-actions">
+    <button mat-flat-button color="primary" type="button" (click)="doPrint()">Print</button>
+    <button mat-stroked-button type="button" (click)="downloadPdf()" [disabled]="!sales().length">Download PDF</button>
+    <button mat-stroked-button type="button" (click)="close()">Close</button>
+  </div>
+</div>
+
+@if (!sales().length) {
+  <p class="print-empty">No orders found. Close this window and try again.</p>
+} @else {
+  @for (sale of sales(); track sale.id) {
+    <article class="waybill-page">
+      <header class="waybill-header">
+        <div class="brand">
+          <img class="brand-logo-waybill" [src]="logoUrl" [alt]="brand.logoAlt" />
+          <div class="brand-text">
+            <span class="brand-name">{{ brand.nameFull }}</span>
+            <span class="brand-tagline">{{ brand.tagline }}</span>
+          </div>
+        </div>
+        <div class="waybill-meta">
+          <div class="order-no">{{ sale.orderNumber }}</div>
+          <div class="barcode" [innerHTML]="barcode(sale.orderNumber)"></div>
+        </div>
+      </header>
+
+      <div class="waybill-body">
+        <section class="ship-to">
+          <h2>Deliver to</h2>
+          <p class="name">{{ sale.customerName }}</p>
+          <p class="phone">{{ sale.customerPhone }}</p>
+          <p class="address">
+            {{ sale.deliveryAddress.line1 }}<br />
+            {{ sale.deliveryAddress.city }}
+            @if (sale.zone) {
+              · {{ sale.zone }}
+            }
+          </p>
+        </section>
+
+        <section class="waybill-side">
+          <img [src]="qrUrl(sale.trackingToken)" width="100" height="100" alt="Tracking QR" />
+          <p class="scan-hint">Scan to track</p>
+        </section>
+      </div>
+
+      <div class="waybill-details">
+        <div>
+          <span class="label">Merchant</span>
+          <span>{{ sale.merchantName || '—' }}</span>
+        </div>
+        <div>
+          <span class="label">Scheduled</span>
+          <span>{{ sale.scheduledDate | date: 'mediumDate' }}</span>
+        </div>
+        <div>
+          <span class="label">Payment</span>
+          <span>{{ sale.paymentMethod | uppercase }}</span>
+        </div>
+        <div class="cod-box">
+          <span class="label">COD collect</span>
+          <span class="cod-amount">{{ sale.codAmount | currency: 'KES' : 'symbol-narrow' : '1.0-0' }}</span>
+        </div>
+      </div>
+
+      <p class="items-line"><strong>Items:</strong> {{ itemsSummary(sale) }}</p>
+      @if (sale.notes) {
+        <p class="notes"><strong>Notes:</strong> {{ sale.notes }}</p>
+      }
+
+      <footer class="waybill-footer">
+        <span>Track: {{ trackingLink(sale.trackingToken) }}</span>
+        @if (sale.waybillPrinted) {
+          <span class="reprint">Reprint</span>
+        }
+      </footer>
+    </article>
+  }
+}

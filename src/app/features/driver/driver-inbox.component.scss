@@ -1,0 +1,38 @@
+.delivery-card {
+  background: #fff;
+  border-radius: 14px;
+  padding: 18px 20px;
+  margin-bottom: 12px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+.delivery-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.cod {
+  font-weight: 700;
+  color: var(--qbc-primary);
+}
+.customer {
+  margin: 0 0 4px;
+  font-weight: 500;
+}
+.address {
+  margin: 0 0 12px;
+  color: #64748b;
+  font-size: 0.9rem;
+}
+.delivery-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.empty {
+  text-align: center;
+  color: #64748b;
+  padding: 48px;
+}

@@ -1,0 +1,33 @@
+<qbc-page-header
+  title="Receive logs"
+  subtitle="Inbound receipts and ASN references."
+  backLink="/admin/warehouse"
+  backLabel="← Warehouse"
+/>
+
+<div class="table-card">
+  <table mat-table [dataSource]="rows()">
+    <ng-container matColumnDef="createdAt">
+      <th mat-header-cell *matHeaderCellDef>When</th>
+      <td mat-cell *matCellDef="let r">{{ r.createdAt | date : 'short' }}</td>
+    </ng-container>
+    <ng-container matColumnDef="reference">
+      <th mat-header-cell *matHeaderCellDef>Reference</th>
+      <td mat-cell *matCellDef="let r">{{ r.reference }}</td>
+    </ng-container>
+    <ng-container matColumnDef="warehouse">
+      <th mat-header-cell *matHeaderCellDef>Warehouse</th>
+      <td mat-cell *matCellDef="let r">{{ r.warehouseName || r.warehouseId }}</td>
+    </ng-container>
+    <ng-container matColumnDef="lines">
+      <th mat-header-cell *matHeaderCellDef>Lines</th>
+      <td mat-cell *matCellDef="let r">{{ lineSummary(r) }}</td>
+    </ng-container>
+    <ng-container matColumnDef="status">
+      <th mat-header-cell *matHeaderCellDef>Status</th>
+      <td mat-cell *matCellDef="let r">{{ r.status }}</td>
+    </ng-container>
+    <tr mat-header-row *matHeaderRowDef="columns"></tr>
+    <tr mat-row *matRowDef="let row; columns: columns"></tr>
+  </table>
+</div>

@@ -1,0 +1,27 @@
+<div class="track-page">
+  <div class="track-header">
+    <qbc-brand-logo [width]="64" [height]="64" [fallbackFontSize]="22" />
+    <h1>{{ brand.nameFull }}</h1>
+    <p>{{ brand.tagline }} · Shipment tracking</p>
+  </div>
+  @if (sale(); as s) {
+    <div class="track-card">
+      <p class="order-num">{{ s.orderNumber }}</p>
+      <qbc-status-chip [status]="s.status" />
+      <p><strong>{{ s.customerName }}</strong></p>
+      <p>{{ s.deliveryAddress.line1 }}, {{ s.deliveryAddress.city }}</p>
+      @if (s.assignedDriverName) {
+        <p>Driver: {{ s.assignedDriverName }}</p>
+      }
+      <p>Scheduled: {{ s.scheduledDate | date:'mediumDate' }}</p>
+      <h3>Timeline</h3>
+      <ul>
+        @for (h of s.statusHistory; track h.at + h.status) {
+          <li>{{ labels[h.status] }} — {{ h.at | date:'short' }}</li>
+        }
+      </ul>
+    </div>
+  } @else {
+    <div class="track-card"><p>Tracking number not found.</p></div>
+  }
+</div>

@@ -1,0 +1,113 @@
+<div class="header-row">
+  <div>
+    <h1 class="page-title">Create dispatch</h1>
+    <p class="page-subtitle">Select confirmed or packed orders, assign a driver, then create the dispatch sheet.</p>
+  </div>
+  <a mat-stroked-button routerLink="/admin/dispatch">Back to list</a>
+</div>
+
+<form [formGroup]="form" class="dispatch-form card-panel">
+  <h3>Dispatch details</h3>
+  <div class="form-grid">
+    <mat-form-field appearance="outline">
+      <mat-label>Dispatch name</mat-label>
+      <input matInput formControlName="name" placeholder="e.g. Westlands AM" />
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Date</mat-label>
+      <input matInput type="date" formControlName="date" />
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Zone (label)</mat-label>
+      <input matInput formControlName="zone" placeholder="Optional route zone" />
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Driver</mat-label>
+      <mat-select formControlName="driverId">
+        <mat-option value="">Unassigned</mat-option>
+        @for (d of data.getDrivers(); track d.id) {
+          <mat-option [value]="d.id">{{ d.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  </div>
+</form>
+
+<div class="filters">
+  <mat-form-field appearance="outline">
+    <mat-label>Search pool</mat-label>
+    <input matInput [formControl]="search" placeholder="Order #, customer, phone" />
+  </mat-form-field>
+  <mat-form-field appearance="outline">
+    <mat-label>Filter zone</mat-label>
+    <mat-select [formControl]="zoneFilter">
+      <mat-option value="">All</mat-option>
+      @for (z of zones(); track z) {
+        <mat-option [value]="z">{{ z }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field appearance="outline">
+    <mat-label>Scheduled date</mat-label>
+    <input matInput type="date" [formControl]="scheduledFilter" />
+  </mat-form-field>
+</div>
+
+<div class="selection-bar card-panel">
+  <span><strong>{{ selectedCount() }}</strong> selected · COD <strong>{{ selectedCod() | currency:'KES':'symbol-narrow':'1.0-0' }}</strong></span>
+  <div class="selection-actions">
+    <button mat-button type="button" (click)="selectByZone()">Select by zone</button>
+    <button mat-stroked-button type="button" (click)="zoneCountsPdf()" [disabled]="!selectedCount()">Zone counts PDF</button>
+    <button mat-stroked-button type="button" (click)="waybillsPdf()" [disabled]="!selectedCount()">Waybills PDF</button>
+    <button mat-stroked-button type="button" (click)="printWaybills()" [disabled]="!selectedCount()">Print waybills</button>
+    <button mat-flat-button color="primary" type="button" (click)="createDispatch()" [disabled]="!selectedCount()">
+      Create dispatch
+    </button>
+  </div>
+</div>
+
+<div class="table-card">
+  <table mat-table [dataSource]="pool()">
+    <ng-container matColumnDef="select">
+      <th mat-header-cell *matHeaderCellDef>
+        <mat-checkbox [checked]="allSelected()" (change)="toggleAll($event.checked)" />
+      </th>
+      <td mat-cell *matCellDef="let o">
+        <mat-checkbox [checked]="isSelected(o.id)" (change)="toggleOrder(o.id, $event.checked)" />
+      </td>
+    </ng-container>
+    <ng-container matColumnDef="orderNumber">
+      <th mat-header-cell *matHeaderCellDef>Order #</th>
+      <td mat-cell *matCellDef="let o">{{ o.orderNumber }}</td>
+    </ng-container>
+    <ng-container matColumnDef="customer">
+      <th mat-header-cell *matHeaderCellDef>Customer</th>
+      <td mat-cell *matCellDef="let o">{{ o.customerName }}<br /><small>{{ o.customerPhone }}</small></td>
+    </ng-container>
+    <ng-container matColumnDef="zone">
+      <th mat-header-cell *matHeaderCellDef>Zone</th>
+      <td mat-cell *matCellDef="let o">{{ o.zone || '—' }}</td>
+    </ng-container>
+    <ng-container matColumnDef="merchant">
+      <th mat-header-cell *matHeaderCellDef>Merchant</th>
+      <td mat-cell *matCellDef="let o">{{ o.merchantName }}</td>
+    </ng-container>
+    <ng-container matColumnDef="cod">
+      <th mat-header-cell *matHeaderCellDef>COD</th>
+      <td mat-cell *matCellDef="let o">{{ o.codAmount | currency:'KES':'symbol-narrow':'1.0-0' }}</td>
+    </ng-container>
+    <ng-container matColumnDef="scheduled">
+      <th mat-header-cell *matHeaderCellDef>Scheduled</th>
+      <td mat-cell *matCellDef="let o">{{ o.scheduledDate | date:'mediumDate' }}</td>
+    </ng-container>
+    <ng-container matColumnDef="status">
+      <th mat-header-cell *matHeaderCellDef>Status</th>
+      <td mat-cell *matCellDef="let o"><qbc-status-chip [status]="o.status" /></td>
+    </ng-container>
+    <tr mat-header-row *matHeaderRowDef="orderColumns"></tr>
+    <tr mat-row *matRowDef="let row; columns: orderColumns"></tr>
+  </table>
+  @if (!pool().length) {
+    <p class="empty-hint">No orders in the dispatch pool. Orders must be confirmed or packed and not already on a dispatch.</p>
+  }
+</div>

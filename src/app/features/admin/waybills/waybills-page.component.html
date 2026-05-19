@@ -1,0 +1,67 @@
+<qbc-page-header
+  title="Waybills"
+  subtitle="Print labels and PDFs for fulfilment."
+  [backLink]="'/admin/orders'"
+  backLabel="← Orders"
+/>
+
+<div class="filter-bar">
+  <mat-form-field appearance="outline">
+    <mat-label>Orders</mat-label>
+    <mat-select [formControl]="filter">
+      <mat-option value="unprinted">Not printed</mat-option>
+      <mat-option value="all">All</mat-option>
+    </mat-select>
+  </mat-form-field>
+  <div class="bulk-actions">
+    <button mat-stroked-button type="button" (click)="bulkPrint()">Bulk print selected</button>
+    <button mat-stroked-button type="button" (click)="bulkPdf()">Bulk PDF selected</button>
+  </div>
+</div>
+
+<div class="table-card">
+  <table mat-table [dataSource]="rows()">
+    <ng-container matColumnDef="select">
+      <th mat-header-cell *matHeaderCellDef>
+        <mat-checkbox
+          (change)="$event ? masterToggle() : null"
+          [checked]="selection.hasValue() && isAllSelected()"
+        />
+      </th>
+      <td mat-cell *matCellDef="let row">
+        <mat-checkbox (click)="$event.stopPropagation()" (change)="$event ? selection.toggle(row) : null" [checked]="selection.isSelected(row)" />
+      </td>
+    </ng-container>
+    <ng-container matColumnDef="orderNumber">
+      <th mat-header-cell *matHeaderCellDef>Order</th>
+      <td mat-cell *matCellDef="let row">
+        <a [routerLink]="['/admin/orders', row.id]">{{ row.orderNumber }}</a>
+      </td>
+    </ng-container>
+    <ng-container matColumnDef="customer">
+      <th mat-header-cell *matHeaderCellDef>Customer</th>
+      <td mat-cell *matCellDef="let row">{{ row.customerName }}</td>
+    </ng-container>
+    <ng-container matColumnDef="merchant">
+      <th mat-header-cell *matHeaderCellDef>Merchant</th>
+      <td mat-cell *matCellDef="let row">{{ row.merchantName }}</td>
+    </ng-container>
+    <ng-container matColumnDef="printed">
+      <th mat-header-cell *matHeaderCellDef>Printed</th>
+      <td mat-cell *matCellDef="let row">{{ row.waybillPrinted ? 'Yes' : 'No' }}</td>
+    </ng-container>
+    <ng-container matColumnDef="cod">
+      <th mat-header-cell *matHeaderCellDef>COD</th>
+      <td mat-cell *matCellDef="let row">{{ row.codAmount | currency:'KES':'symbol-narrow':'1.0-0' }}</td>
+    </ng-container>
+    <ng-container matColumnDef="actions">
+      <th mat-header-cell *matHeaderCellDef></th>
+      <td mat-cell *matCellDef="let row">
+        <button mat-button type="button" (click)="openPrint(row.id, $event)">Print</button>
+        <button mat-button type="button" (click)="printPdf(row.id, $event)">PDF</button>
+      </td>
+    </ng-container>
+    <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+    <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+  </table>
+</div>

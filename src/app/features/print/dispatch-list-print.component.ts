@@ -1,0 +1,82 @@
+import { CurrencyPipe, DatePipe, UpperCasePipe } from '@angular/common';
+import { AfterViewInit, Component, inject, OnInit, signal, computed } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
+import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
+import { Dispatch, Sale, SALE_STATUS_LABELS } from '../../core/models';
+import { PrintService } from '../../core/services/print.service';
+
+@Component({
+  selector: 'qbc-dispatch-list-print',
+  standalone: true,
+  imports: [MatButtonModule, MatSnackBarModule, CurrencyPipe, DatePipe, UpperCasePipe],
+  templateUrl: './dispatch-list-print.component.html',
+  styleUrl: './print-documents.scss',
+})
+export class DispatchListPrintComponent implements OnInit, AfterViewInit {
+  private readonly route = inject(ActivatedRoute);
+  private readonly print = inject(PrintService);
+  private readonly snack = inject(MatSnackBar);
+
+  readonly dispatch = signal<Dispatch | null>(null);
+  readonly sales = signal<Sale[]>([]);
+  readonly labels = SALE_STATUS_LABELS;
+  readonly autoPrint = signal(false);
+
+  readonly totalCod = computed(() =>
+    this.sales().reduce((sum, s) => sum + (s.codAmount ?? 0), 0)
+  );
+
+  ngOnInit(): void {
+    const id = this.route.snapshot.paramMap.get('dispatchId')!;
+    const resolved = this.print.resolveDispatch(id);
+    if (resolved) {
+      this.dispatch.set(resolved.dispatch);
+      this.sales.set(resolved.sales);
+    }
+    this.autoPrint.set(this.route.snapshot.queryParamMap.get('autoprint') === '1');
+  }
+
+  ngAfterViewInit(): void {
+    if (this.autoPrint() && this.dispatch()) {
+      setTimeout(() => window.print(), 400);
+    }
+  }
+
+  doPrint(): void {
+    window.print();
+  }
+
+  close(): void {
+    window.close();
+  }
+
+  printWaybills(): void {
+    const d = this.dispatch();
+    if (!d) return;
+    this.print.openWaybills(d.saleIds, { autoPrint: true });
+  }
+
+  downloadPdf(): void {
+    const d = this.dispatch();
+    if (!d) return;
+    if (this.print.downloadDispatchPdf(d.id)) {
+      this.snack.open('Dispatch PDF downloaded', 'OK', { duration: 2500 });
+    }
+  }
+
+  downloadExcel(): void {
+    const d = this.dispatch();
+    if (!d) return;
+    if (this.print.downloadDispatchExcel(d.id)) {
+      this.snack.open('Dispatch Excel downloaded', 'OK', { duration: 2500 });
+    }
+  }
+
+  async downloadWaybillsPdf(): Promise<void> {
+    const d = this.dispatch();
+    if (!d) return;
+    const n = await this.print.downloadWaybillsPdf(d.saleIds);
+    if (n) this.snack.open(`Downloaded ${n} waybill PDF(s)`, 'OK', { duration: 3000 });
+  }
+}

@@ -1,0 +1,107 @@
+@if (dispatch(); as d) {
+  <div class="header-row">
+    <div>
+      <a mat-button routerLink="/admin/dispatch" class="back-link">← Dispatches</a>
+      <h1 class="page-title">{{ d.name }}</h1>
+      <p class="page-subtitle">
+        {{ d.date }} · {{ d.zone || 'All zones' }} · {{ d.driverName || 'No driver' }}
+        · <span class="dispatch-status" [class.closed]="d.status === 'closed'">{{ d.status }}</span>
+      </p>
+    </div>
+    <div class="header-actions">
+      @if (d.status === 'open') {
+        <button mat-stroked-button type="button" (click)="closeDispatch()">Close dispatch</button>
+      }
+    </div>
+  </div>
+
+  <div class="summary-cards">
+    <div class="summary-card">
+      <span class="label">Orders</span>
+      <span class="value">{{ sales().length }}</span>
+    </div>
+    <div class="summary-card">
+      <span class="label">Total COD</span>
+      <span class="value">{{ totalCod() | currency:'KES':'symbol-narrow':'1.0-0' }}</span>
+    </div>
+    <div class="summary-card">
+      <span class="label">Created</span>
+      <span class="value">{{ d.createdAt | date:'medium' }}</span>
+    </div>
+  </div>
+
+  <div class="toolbar card-panel">
+    <button mat-flat-button color="primary" type="button" (click)="printManifest()">Print manifest</button>
+    <button mat-stroked-button type="button" (click)="downloadPdf()">Manifest PDF</button>
+    <button mat-stroked-button type="button" (click)="downloadExcel()">Manifest Excel</button>
+    <button mat-stroked-button type="button" (click)="zoneCountsPdf()">Zone counts PDF</button>
+    <button mat-stroked-button type="button" (click)="waybillsPdf()">Waybills PDF</button>
+    <button mat-stroked-button type="button" (click)="printWaybills()">Print waybills</button>
+    @if (d.status === 'open') {
+      <button mat-stroked-button color="warn" type="button" (click)="undispatchSelected()" [disabled]="!selectedOrderIds().size">
+        Undispatch selected
+      </button>
+    }
+  </div>
+
+  <form [formGroup]="driverForm" class="driver-row card-panel">
+    <mat-form-field appearance="outline">
+      <mat-label>Assigned driver</mat-label>
+      <mat-select formControlName="driverId" [disabled]="d.status === 'closed'">
+        <mat-option value="">Unassigned</mat-option>
+        @for (dr of data.getDrivers(); track dr.id) {
+          <mat-option [value]="dr.id">{{ dr.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    @if (d.status === 'open') {
+      <button mat-stroked-button type="button" (click)="saveDriver()">Update driver</button>
+    }
+  </form>
+
+  <div class="table-card">
+    <h3>Orders on this dispatch</h3>
+    <table mat-table [dataSource]="sales()">
+      <ng-container matColumnDef="select">
+        <th mat-header-cell *matHeaderCellDef></th>
+        <td mat-cell *matCellDef="let o">
+          @if (d.status === 'open') {
+            <mat-checkbox [checked]="isSelected(o.id)" (change)="toggleOrder(o.id, $event.checked)" />
+          }
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="orderNumber">
+        <th mat-header-cell *matHeaderCellDef>Order #</th>
+        <td mat-cell *matCellDef="let o">
+          <a [routerLink]="['/admin/orders', o.id]">{{ o.orderNumber }}</a>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="customer">
+        <th mat-header-cell *matHeaderCellDef>Customer</th>
+        <td mat-cell *matCellDef="let o">{{ o.customerName }}<br /><small>{{ o.customerPhone }}</small></td>
+      </ng-container>
+      <ng-container matColumnDef="zone">
+        <th mat-header-cell *matHeaderCellDef>Zone</th>
+        <td mat-cell *matCellDef="let o">{{ o.zone || '—' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="cod">
+        <th mat-header-cell *matHeaderCellDef>COD</th>
+        <td mat-cell *matCellDef="let o">{{ o.codAmount | currency:'KES':'symbol-narrow':'1.0-0' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="status">
+        <th mat-header-cell *matHeaderCellDef>Status</th>
+        <td mat-cell *matCellDef="let o"><qbc-status-chip [status]="o.status" /></td>
+      </ng-container>
+      <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef></th>
+        <td mat-cell *matCellDef="let o">
+          <a mat-button [routerLink]="['/track', o.trackingToken]" target="_blank">Track</a>
+        </td>
+      </ng-container>
+      <tr mat-header-row *matHeaderRowDef="orderColumns"></tr>
+      <tr mat-row *matRowDef="let row; columns: orderColumns"></tr>
+    </table>
+  </div>
+} @else {
+  <p>Dispatch not found. <a routerLink="/admin/dispatch">Back to list</a></p>
+}

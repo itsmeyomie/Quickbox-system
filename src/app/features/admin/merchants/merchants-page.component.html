@@ -1,0 +1,92 @@
+<qbc-page-header
+  title="Vendors (merchants)"
+  subtitle="Onboard sellers and optional merchant-portal logins."
+/>
+
+<div class="layout">
+  <mat-card class="form-card">
+    <h2>Add vendor</h2>
+    <p class="hint">Creates a merchant account. Optionally add a login for the Merchant portal.</p>
+    <form [formGroup]="form" (ngSubmit)="add()" class="vendor-form">
+      <mat-form-field appearance="outline">
+        <mat-label>Business name</mat-label>
+        <input matInput formControlName="name" />
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Contact person</mat-label>
+        <input matInput formControlName="contactName" />
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Business email</mat-label>
+        <input matInput type="email" formControlName="email" />
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Phone</mat-label>
+        <input matInput formControlName="phone" />
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>COD fee %</mat-label>
+        <input matInput type="number" formControlName="codFeePercent" />
+      </mat-form-field>
+      <div class="checks span-2">
+        <mat-checkbox formControlName="portalEnabled">Merchant portal enabled</mat-checkbox>
+        <mat-checkbox formControlName="createPortalLogin">Create portal login</mat-checkbox>
+      </div>
+      @if (form.controls.createPortalLogin.value) {
+        <mat-form-field appearance="outline">
+          <mat-label>Login email</mat-label>
+          <input matInput type="email" formControlName="loginEmail" placeholder="Defaults to business email" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Login password</mat-label>
+          <input matInput type="password" formControlName="loginPassword" />
+          <mat-hint>Min 6 characters — share securely with the vendor</mat-hint>
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="span-2">
+          <mat-label>Portal display name</mat-label>
+          <input matInput formControlName="loginDisplayName" placeholder="Defaults to contact person" />
+        </mat-form-field>
+      }
+      <div class="actions span-2">
+        <button mat-flat-button color="primary" type="submit">Create vendor</button>
+      </div>
+    </form>
+    @if (!demoMode) {
+      <p class="hint warn">Portal logins require demo/memory mode until Firebase Auth is connected.</p>
+    }
+  </mat-card>
+
+  <div class="table-card">
+    <h2>All vendors</h2>
+    <table mat-table [dataSource]="merchants()">
+      <ng-container matColumnDef="name">
+        <th mat-header-cell *matHeaderCellDef>Name</th>
+        <td mat-cell *matCellDef="let m">
+          <a [routerLink]="['/admin/merchants', m.id]">{{ m.name }}</a>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="contact">
+        <th mat-header-cell *matHeaderCellDef>Contact</th>
+        <td mat-cell *matCellDef="let m">{{ m.contactName }}</td>
+      </ng-container>
+      <ng-container matColumnDef="email">
+        <th mat-header-cell *matHeaderCellDef>Email</th>
+        <td mat-cell *matCellDef="let m">{{ m.email }}</td>
+      </ng-container>
+      <ng-container matColumnDef="phone">
+        <th mat-header-cell *matHeaderCellDef>Phone</th>
+        <td mat-cell *matCellDef="let m">{{ m.phone }}</td>
+      </ng-container>
+      <ng-container matColumnDef="portal">
+        <th mat-header-cell *matHeaderCellDef>Portal</th>
+        <td mat-cell *matCellDef="let m">{{ m.portalEnabled ? 'Yes' : 'No' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="active">
+        <th mat-header-cell *matHeaderCellDef>Active</th>
+        <td mat-cell *matCellDef="let m">{{ m.active ? 'Yes' : 'No' }}</td>
+      </ng-container>
+      <tr mat-header-row *matHeaderRowDef="columns"></tr>
+      <tr mat-row *matRowDef="let row; columns: columns"></tr>
+    </table>
+  </div>
+</div>

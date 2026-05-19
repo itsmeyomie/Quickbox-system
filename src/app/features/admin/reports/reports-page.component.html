@@ -1,0 +1,32 @@
+<qbc-page-header
+  title="Reports"
+  subtitle="Operational exports — PDF and Excel."
+  [backLink]="'/admin/dashboard'"
+  backLabel="← Dashboard"
+/>
+
+<div class="card-grid">
+  <mat-card class="report-card">
+    <h3>Orders export</h3>
+    <p>Full order list as Excel (.xlsx) with status, COD, and schedule.</p>
+    <button mat-flat-button color="primary" type="button" (click)="ordersExcel()">Download Excel</button>
+  </mat-card>
+  <mat-card class="report-card">
+    <h3>Dispatch manifest</h3>
+    <p>PDF and Excel for the latest dispatch run in demo data.</p>
+    <div class="btn-row">
+      <button mat-stroked-button type="button" (click)="dispatchPdf()">PDF</button>
+      <button mat-stroked-button type="button" (click)="dispatchExcel()">Excel</button>
+    </div>
+  </mat-card>
+  <mat-card class="report-card">
+    <h3>Remittance batches</h3>
+    <p>Summary of all merchant payout batches.</p>
+    <button mat-stroked-button type="button" (click)="remittanceExcel()">Download Excel</button>
+  </mat-card>
+  <mat-card class="report-card">
+    <h3>Zone counts</h3>
+    <p>Orders grouped by delivery zone with COD totals.</p>
+    <button mat-stroked-button type="button" (click)="zoneCountsPdf()">Download PDF</button>
+  </mat-card>
+</div>

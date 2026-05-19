@@ -1,0 +1,65 @@
+.tab-card {
+  margin-top: 16px;
+  padding: 20px;
+}
+.hint {
+  color: #6b7280;
+  font-size: 0.875rem;
+}
+.steps {
+  margin: 0 0 16px;
+  padding-left: 20px;
+}
+.sheet-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-start;
+}
+.full-width {
+  width: 100%;
+}
+.btn-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  width: 100%;
+}
+.errors p {
+  color: #dc2626;
+  font-size: 0.875rem;
+}
+.preview-table {
+  width: 100%;
+  margin: 12px 0;
+}
+.webhook {
+  display: block;
+  padding: 8px;
+  background: #f3f4f6;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  word-break: break-all;
+  margin: 8px 0;
+}
+.result-card {
+  margin-top: 16px;
+}
+.muted {
+  color: #6b7280;
+  font-size: 0.875rem;
+}
+.sync-checkbox {
+  width: 100%;
+  margin: 4px 0 8px;
+}
+.ok-hint {
+  color: #16a34a;
+}
+.back-link {
+  margin-top: 24px;
+}
+code {
+  font-size: 0.75rem;
+  word-break: break-all;
+}

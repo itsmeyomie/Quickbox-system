@@ -1,0 +1,9 @@
+﻿<h1 class="page-title">Merchant dashboard</h1>
+<p class="page-subtitle">Your order performance</p>
+<div class="card-grid">
+  <div class="stat-card accent"><div class="label">Total orders</div><div class="value">{{ totalOrders() }}</div></div>
+  <div class="stat-card"><div class="label">In progress</div><div class="value">{{ pending() }}</div></div>
+  <div class="stat-card"><div class="label">Delivered</div><div class="value">{{ delivered() }}</div></div>
+  <div class="stat-card"><div class="label">COD delivered</div><div class="value">{{ codTotal() | currency:'KES':'symbol-narrow':'1.0-0' }}</div></div>
+</div>
+<a mat-flat-button color="primary" routerLink="/merchant/orders/new">Create order</a>

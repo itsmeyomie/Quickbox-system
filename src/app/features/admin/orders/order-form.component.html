@@ -1,0 +1,67 @@
+<h1 class="page-title">Create order</h1>
+<p class="page-subtitle">Add a new delivery order</p>
+<form [formGroup]="form" (ngSubmit)="submit()" class="form-grid">
+  <mat-form-field appearance="outline">
+    <mat-label>Merchant</mat-label>
+    <mat-select formControlName="merchantId">
+      @for (m of merchants; track m.id) {
+        <mat-option [value]="m.id">{{ m.name }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field appearance="outline">
+    <mat-label>Customer name</mat-label>
+    <input matInput formControlName="customerName" />
+  </mat-form-field>
+  <mat-form-field appearance="outline">
+    <mat-label>Phone</mat-label>
+    <input matInput formControlName="customerPhone" />
+  </mat-form-field>
+  <mat-form-field appearance="outline" class="span-2">
+    <mat-label>Address</mat-label>
+    <input matInput formControlName="addressLine1" />
+  </mat-form-field>
+  <mat-form-field appearance="outline">
+    <mat-label>City</mat-label>
+    <input matInput formControlName="city" />
+  </mat-form-field>
+  <mat-form-field appearance="outline">
+    <mat-label>Zone</mat-label>
+    <input matInput formControlName="zone" />
+  </mat-form-field>
+  <mat-form-field appearance="outline">
+    <mat-label>Product</mat-label>
+    <input matInput formControlName="productName" />
+  </mat-form-field>
+  <mat-form-field appearance="outline">
+    <mat-label>Quantity</mat-label>
+    <input matInput type="number" formControlName="quantity" />
+  </mat-form-field>
+  <mat-form-field appearance="outline">
+    <mat-label>Unit price (KES)</mat-label>
+    <input matInput type="number" formControlName="unitPrice" />
+  </mat-form-field>
+  <mat-form-field appearance="outline">
+    <mat-label>Delivery fee</mat-label>
+    <input matInput type="number" formControlName="deliveryFee" />
+  </mat-form-field>
+  <mat-form-field appearance="outline">
+    <mat-label>Payment</mat-label>
+    <mat-select formControlName="paymentMethod">
+      <mat-option value="cod">COD</mat-option>
+      <mat-option value="prepaid">Prepaid</mat-option>
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field appearance="outline">
+    <mat-label>Scheduled date</mat-label>
+    <input matInput type="date" formControlName="scheduledDate" />
+  </mat-form-field>
+  <mat-form-field appearance="outline" class="span-2">
+    <mat-label>Notes</mat-label>
+    <textarea matInput rows="2" formControlName="notes"></textarea>
+  </mat-form-field>
+  <div class="actions span-2">
+    <button mat-flat-button color="primary" type="submit">Create order</button>
+    <a mat-button routerLink="/admin/orders">Cancel</a>
+  </div>
+</form>

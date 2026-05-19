@@ -1,0 +1,49 @@
+.profile-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.profile-card {
+  padding: 18px;
+  border-radius: 12px;
+  border: 1px solid #e5e7eb;
+  box-shadow: none;
+  h3 {
+    margin: 0 0 10px;
+    font-size: 1rem;
+  }
+  p {
+    margin: 4px 0;
+  }
+}
+.muted {
+  color: #64748b;
+  font-size: 0.875rem;
+}
+.toggles {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 8px;
+}
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.section-title {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  margin: 0 0 12px;
+}
+.table-card {
+  background: #fff;
+  border-radius: 12px;
+  border: 1px solid #e5e7eb;
+  overflow: auto;
+}
+table {
+  width: 100%;
+}

@@ -1,0 +1,34 @@
+<qbc-page-header title="Delivery inbox" subtitle="Today's assigned stops — update status as you deliver." />
+
+@for (o of orders(); track o.id) {
+  <article class="delivery-card">
+    <div class="delivery-card-head">
+      <div>
+        <strong>{{ o.orderNumber }}</strong>
+        <qbc-status-chip [status]="o.status" />
+      </div>
+      <span class="cod">{{ o.codAmount | currency:'KES':'symbol-narrow':'1.0-0' }} COD</span>
+    </div>
+    <p class="customer">{{ o.customerName }} · {{ o.customerPhone }}</p>
+    <p class="address">{{ o.deliveryAddress.line1 }}, {{ o.deliveryAddress.city }}</p>
+    <qbc-contact-actions
+      [phone]="o.customerPhone"
+      [customerName]="o.customerName"
+      [saleId]="o.id"
+      [orderNumber]="o.orderNumber"
+      [trackingToken]="o.trackingToken"
+      [codAmount]="o.codAmount"
+    />
+    <div class="delivery-actions">
+      @if (o.status === 'dispatched' || o.status === 'packed' || o.status === 'confirmed') {
+        <button mat-flat-button color="primary" (click)="advance(o, 'out_for_delivery')">Out for delivery</button>
+      }
+      @if (o.status === 'out_for_delivery') {
+        <button mat-flat-button color="primary" (click)="advance(o, 'delivered')">Delivered</button>
+        <button mat-stroked-button color="warn" (click)="advance(o, 'failed')">Failed</button>
+      }
+    </div>
+  </article>
+} @empty {
+  <p class="empty">No deliveries assigned right now.</p>
+}

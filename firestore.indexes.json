@@ -1,0 +1,20 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "merchants",
+      "queryScope": "COLLECTION_GROUP",
+      "fields": [
+        { "fieldPath": "sheetIntegration.sheetSyncEnabled", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "sales",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "merchantId", "order": "ASCENDING" },
+        { "fieldPath": "externalRef", "order": "ASCENDING" }
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}

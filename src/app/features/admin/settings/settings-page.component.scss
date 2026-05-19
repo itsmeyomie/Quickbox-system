@@ -1,0 +1,55 @@
+.settings-block {
+  margin-bottom: 16px;
+  h3 {
+    margin: 0 0 12px;
+  }
+}
+.muted {
+  color: #6b7280;
+  font-size: 0.875rem;
+}
+.hint {
+  font-size: 0.8rem;
+  color: #6b7280;
+  margin: 12px 0;
+}
+code {
+  background: #f3f4f6;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+.btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.backend-tag {
+  color: #64748b;
+  &.memory {
+    color: #16a34a;
+  }
+}
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+.stat {
+  background: #f8fafc;
+  border-radius: 8px;
+  padding: 10px 12px;
+  .label {
+    display: block;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    color: #64748b;
+    letter-spacing: 0.04em;
+  }
+  .val {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #0f172a;
+  }
+}

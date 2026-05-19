@@ -1,0 +1,107 @@
+<qbc-page-header
+  title="Users & roles"
+  subtitle="Create portal logins for staff, merchants, and drivers."
+/>
+
+@if (!demoMode) {
+  <p class="hint warn">User creation is enabled in demo/memory mode. Production will use Firebase Auth when connected.</p>
+}
+
+<div class="layout">
+  <mat-card class="form-card">
+    <h2>Create user</h2>
+    <p class="hint">New users receive email + password for the portal that matches their role.</p>
+    <form [formGroup]="form" (ngSubmit)="createUser()" class="user-form">
+      <mat-form-field appearance="outline">
+        <mat-label>Full name</mat-label>
+        <input matInput formControlName="displayName" />
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Email (login)</mat-label>
+        <input matInput type="email" formControlName="email" />
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Password</mat-label>
+        <input matInput type="password" formControlName="password" />
+        <mat-hint>Minimum 6 characters</mat-hint>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Role</mat-label>
+        <mat-select formControlName="role">
+          @for (r of roleOptions; track r.value) {
+            <mat-option [value]="r.value">{{ r.label }}</mat-option>
+          }
+        </mat-select>
+        <mat-hint>Signs in on: {{ portalHint() }} portal</mat-hint>
+      </mat-form-field>
+      @if (needsMerchant()) {
+        <mat-form-field appearance="outline" class="span-2">
+          <mat-label>Merchant</mat-label>
+          <mat-select formControlName="merchantId">
+            <mat-option value="">Select merchant</mat-option>
+            @for (m of merchants(); track m.id) {
+              <mat-option [value]="m.id">{{ m.name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      }
+      @if (needsDriver()) {
+        <mat-form-field appearance="outline" class="span-2">
+          <mat-label>Driver</mat-label>
+          <mat-select formControlName="driverId">
+            <mat-option value="">Select driver</mat-option>
+            @for (d of drivers(); track d.id) {
+              <mat-option [value]="d.id">{{ d.name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      }
+      <div class="actions span-2">
+        <button mat-flat-button color="primary" type="submit">Create user</button>
+      </div>
+    </form>
+  </mat-card>
+
+  <div class="table-card">
+    <h2>All users</h2>
+    <table mat-table [dataSource]="users()">
+      <ng-container matColumnDef="name">
+        <th mat-header-cell *matHeaderCellDef>Name</th>
+        <td mat-cell *matCellDef="let row">{{ row.displayName }}</td>
+      </ng-container>
+      <ng-container matColumnDef="email">
+        <th mat-header-cell *matHeaderCellDef>Email</th>
+        <td mat-cell *matCellDef="let row">{{ row.email }}</td>
+      </ng-container>
+      <ng-container matColumnDef="role">
+        <th mat-header-cell *matHeaderCellDef>Role</th>
+        <td mat-cell *matCellDef="let row">{{ row.role }}</td>
+      </ng-container>
+      <ng-container matColumnDef="portal">
+        <th mat-header-cell *matHeaderCellDef>Portal</th>
+        <td mat-cell *matCellDef="let row">{{ row.portal ?? '—' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="link">
+        <th mat-header-cell *matHeaderCellDef>Linked to</th>
+        <td mat-cell *matCellDef="let row">
+          @if (row.merchantId) {
+            {{ merchantName(row.merchantId) }}
+          } @else if (row.driverId) {
+            {{ driverName(row.driverId) }}
+          } @else {
+            —
+          }
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="active">
+        <th mat-header-cell *matHeaderCellDef>Active</th>
+        <td mat-cell *matCellDef="let row">
+          <mat-slide-toggle [checked]="row.active" (change)="toggleActive(row, $event.checked)">
+          </mat-slide-toggle>
+        </td>
+      </ng-container>
+      <tr mat-header-row *matHeaderRowDef="columns"></tr>
+      <tr mat-row *matRowDef="let row; columns: columns"></tr>
+    </table>
+  </div>
+  </div>

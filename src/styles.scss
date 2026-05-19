@@ -1,0 +1,240 @@
+@use '@angular/material' as mat;
+
+@include mat.core();
+
+$qbc-orange-palette: (
+  50: #fff7ed,
+  100: #ffedd5,
+  200: #ffd4b8,
+  300: #f9a66e,
+  400: #f47a3a,
+  500: #f15f22,
+  600: #ff5f13,
+  700: #c44a12,
+  800: #9a3412,
+  900: #7c2d12,
+  contrast: (
+    50: rgba(black, 0.87),
+    100: rgba(black, 0.87),
+    200: rgba(black, 0.87),
+    300: rgba(black, 0.87),
+    400: rgba(black, 0.87),
+    500: white,
+    600: white,
+    700: white,
+    800: white,
+    900: white,
+  ),
+);
+
+$qbc-navy-palette: (
+  50: #f0f2f9,
+  100: #e2e6f2,
+  200: #c5cce5,
+  300: #9aa5cc,
+  400: #6b7aad,
+  500: #415094,
+  600: #1f2b7b,
+  700: #191d34,
+  800: #000c20,
+  900: #000814,
+  contrast: (
+    50: rgba(black, 0.87),
+    100: rgba(black, 0.87),
+    200: rgba(black, 0.87),
+    300: white,
+    400: white,
+    500: white,
+    600: white,
+    700: white,
+    800: white,
+    900: white,
+  ),
+);
+
+$qbc-primary: mat.m2-define-palette($qbc-orange-palette, 500, 300, 700);
+$qbc-accent: mat.m2-define-palette($qbc-navy-palette, 600, 400, 800);
+$qbc-warn: mat.m2-define-palette(mat.$m2-red-palette);
+
+$qbc-theme: mat.m2-define-light-theme(
+  (
+    color: (
+      primary: $qbc-primary,
+      accent: $qbc-accent,
+      warn: $qbc-warn,
+    ),
+    typography: mat.m2-define-typography-config(),
+    density: 0,
+  )
+);
+
+@include mat.all-component-themes($qbc-theme);
+
+:root {
+  --qbc-primary: #f15f22;
+  --qbc-primary-btn: #ff5f13;
+  --qbc-primary-dark: #c44a12;
+  --qbc-primary-light: #fff7ed;
+  --qbc-primary-surface: #f9f9ff;
+  --qbc-primary-muted: #ffd4b8;
+  --qbc-navy: #1f2b7b;
+  --qbc-navy-dark: #000c20;
+  --qbc-sidebar: #000c20;
+  --qbc-sidebar-mid: #1f2b7b;
+  --qbc-sidebar-text: #f9fafb;
+  --qbc-accent-blue: #415094;
+  --qbc-bg: #f9f9ff;
+  --qbc-footer: #121212;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  font-family: 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  background: var(--qbc-bg);
+}
+
+a {
+  color: var(--qbc-navy);
+}
+
+a:hover {
+  color: var(--qbc-primary);
+}
+
+.page-title {
+  margin: 0 0 8px;
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: #111827;
+}
+
+.page-subtitle {
+  margin: 0 0 24px;
+  color: #6b7280;
+}
+
+.card-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  margin-bottom: 24px;
+}
+
+.stat-card {
+  background: #fff;
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+
+  .label {
+    color: #6b7280;
+    font-size: 0.875rem;
+  }
+
+  .value {
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: #111827;
+    margin-top: 4px;
+  }
+
+  &.accent .value {
+    color: var(--qbc-primary);
+  }
+}
+
+.full-width {
+  width: 100%;
+}
+
+.table-card {
+  background: #fff;
+  border-radius: 12px;
+  padding: 16px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 16px;
+}
+
+.section-title {
+  margin: 24px 0 12px;
+  font-size: 1.125rem;
+}
+
+.inline-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-start;
+  margin-bottom: 24px;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px 16px;
+  max-width: 800px;
+  background: #fff;
+  padding: 24px;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  .span-2 { grid-column: span 2; }
+}
+
+.order-pick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--qbc-primary-surface);
+}
+
+.dispatch-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.order-card {
+  margin-bottom: 16px;
+}
+
+.assign-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  padding: 16px;
+  background: #fff;
+  border-radius: 12px;
+  margin-bottom: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.status-chip {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: capitalize;
+
+  &.pending { background: #fef3c7; color: #92400e; }
+  &.confirmed { background: #dbeafe; color: #1e40af; }
+  &.picking, &.packed { background: #e0e7ff; color: #3730a3; }
+  &.dispatched, &.out_for_delivery { background: var(--qbc-primary-light); color: var(--qbc-primary-dark); }
+  &.delivered { background: #dcfce7; color: #166534; }
+  &.failed, &.cancelled, &.returned { background: #fee2e2; color: #991b1b; }
+}

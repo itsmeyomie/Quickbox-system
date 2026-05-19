@@ -1,0 +1,21 @@
+<h1 class="page-title">Orders inbox</h1>
+<p class="page-subtitle">Assign drivers to unassigned orders</p>
+@for (o of unassigned(); track o.id) {
+  <div class="assign-row">
+    <div>
+      <strong>{{ o.orderNumber }}</strong> — {{ o.customerName }}
+      <qbc-status-chip [status]="o.status" />
+    </div>
+    <mat-form-field appearance="outline">
+      <mat-label>Driver</mat-label>
+      <mat-select [(ngModel)]="assignDriverId[o.id]">
+        @for (d of drivers; track d.id) {
+          <mat-option [value]="d.id">{{ d.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <button mat-flat-button color="primary" (click)="assign(o)">Assign</button>
+  </div>
+} @empty {
+  <p>All orders are assigned.</p>
+}

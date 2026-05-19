@@ -1,0 +1,56 @@
+@if (layout(); as lay) {
+  <qbc-page-header
+    [title]="lay.warehouse.name"
+    [subtitle]="(lay.warehouse.code ? lay.warehouse.code + ' · ' : '') + (lay.warehouse.address || 'Warehouse layout')"
+    backLink="/admin/warehouse/warehouses"
+    backLabel="← Warehouses"
+  />
+
+  <div class="meta-row">
+    <div><strong>Active</strong><span>{{ lay.warehouse.active ? 'Yes' : 'No' }}</span></div>
+    <div><strong>Created</strong><span>{{ lay.warehouse.createdAt | date : 'mediumDate' }}</span></div>
+  </div>
+
+  <mat-accordion class="layout-acc">
+    @for (row of lay.rows; track row.id) {
+      <mat-expansion-panel>
+        <mat-expansion-panel-header>
+          <mat-panel-title>Row: {{ row.name }}</mat-panel-title>
+        </mat-expansion-panel-header>
+        <mat-accordion multi="true" class="nested-acc">
+          @for (section of row.sections; track section.id) {
+            <mat-expansion-panel>
+              <mat-expansion-panel-header>
+                <mat-panel-title>Section: {{ section.name }}</mat-panel-title>
+              </mat-expansion-panel-header>
+              <div class="bins">
+                @for (bin of section.bins; track bin.id) {
+                  <mat-card class="bin-card">
+                    <div class="bin-head">
+                      <strong>{{ bin.code }}</strong>
+                      <span class="muted">{{ bin.items.length }} SKU(s)</span>
+                    </div>
+                    @if (bin.items.length) {
+                      <ul class="inv-list">
+                        @for (it of bin.items; track it.id) {
+                          <li>
+                            <span>{{ it.product?.name || it.productId }}</span>
+                            <span class="qty">{{ it.quantity }} in stock</span>
+                          </li>
+                        }
+                      </ul>
+                    } @else {
+                      <p class="muted">Empty bin</p>
+                    }
+                  </mat-card>
+                }
+              </div>
+            </mat-expansion-panel>
+          }
+        </mat-accordion>
+      </mat-expansion-panel>
+    }
+  </mat-accordion>
+} @else {
+  <qbc-page-header title="Warehouse" subtitle="Layout could not be loaded." backLink="/admin/warehouse/warehouses" />
+}

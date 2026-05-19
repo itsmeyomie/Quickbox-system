@@ -1,0 +1,39 @@
+import { CurrencyPipe, DatePipe } from '@angular/common';
+import { Component, inject, OnInit, signal } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatTableModule } from '@angular/material/table';
+import { RouterLink } from '@angular/router';
+import { DataService } from '../../../core/services/data.service';
+import { AccountingSummary, Sale } from '../../../core/models';
+import { PageHeaderComponent } from '../../../shared/page-header.component';
+
+@Component({
+  selector: 'qbc-accounting-page',
+  standalone: true,
+  imports: [
+    PageHeaderComponent,
+    MatCardModule,
+    MatButtonModule,
+    MatTableModule,
+    RouterLink,
+    CurrencyPipe,
+    DatePipe,
+  ],
+  templateUrl: './accounting-page.component.html',
+  styleUrl: './accounting-page.component.scss',
+})
+export class AccountingPageComponent implements OnInit {
+  private readonly data = inject(DataService);
+  readonly summary = signal<AccountingSummary | null>(null);
+  readonly incomeRows = signal<Sale[]>([]);
+  readonly incomeColumns = ['orderNumber', 'merchant', 'delivered', 'cod'];
+
+  ngOnInit(): void {
+    this.summary.set(this.data.getAccountingSummary());
+    const delivered = this.data
+      .getSales({ status: 'delivered' })
+      .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
+    this.incomeRows.set(delivered.slice(0, 15));
+  }
+}

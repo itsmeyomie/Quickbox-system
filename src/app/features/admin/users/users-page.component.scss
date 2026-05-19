@@ -1,0 +1,66 @@
+.layout {
+  display: grid;
+  gap: 24px;
+}
+
+.form-card,
+.table-card {
+  padding: 24px;
+}
+
+.form-card h2,
+.table-card h2 {
+  margin: 0 0 8px;
+  font-size: 1.125rem;
+}
+
+.hint {
+  margin: 0 0 16px;
+  color: #64748b;
+  font-size: 0.875rem;
+}
+
+.hint.warn {
+  padding: 12px 16px;
+  background: #fff7ed;
+  border-radius: 8px;
+  color: #9a3412;
+  margin-bottom: 16px;
+}
+
+.user-form {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px 16px;
+  align-items: start;
+
+  .span-2 {
+    grid-column: span 2;
+  }
+
+  .actions {
+    display: flex;
+    justify-content: flex-end;
+    padding-top: 8px;
+  }
+}
+
+.table-card {
+  background: #fff;
+  border-radius: 12px;
+  border: 1px solid #e5e7eb;
+  overflow: auto;
+}
+
+table {
+  width: 100%;
+}
+
+@media (max-width: 900px) {
+  .user-form {
+    grid-template-columns: 1fr;
+    .span-2 {
+      grid-column: span 1;
+    }
+  }
+}

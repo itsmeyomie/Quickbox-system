@@ -1,0 +1,54 @@
+import { CurrencyPipe, DatePipe } from '@angular/common';
+import { Component, inject, OnInit, signal } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { MatCardModule } from '@angular/material/card';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
+import { MatTableModule } from '@angular/material/table';
+import { DataService } from '../../../core/services/data.service';
+import { Driver, Sale } from '../../../core/models';
+import { PageHeaderComponent } from '../../../shared/page-header.component';
+
+@Component({
+  selector: 'qbc-driver-detail',
+  standalone: true,
+  imports: [
+    PageHeaderComponent,
+    MatCardModule,
+    MatSlideToggleModule,
+    MatTableModule,
+    RouterLink,
+    CurrencyPipe,
+    DatePipe,
+    MatSnackBarModule,
+  ],
+  templateUrl: './driver-detail.component.html',
+  styleUrl: './driver-detail.component.scss',
+})
+export class DriverDetailComponent implements OnInit {
+  private readonly route = inject(ActivatedRoute);
+  private readonly data = inject(DataService);
+  private readonly snack = inject(MatSnackBar);
+
+  readonly driver = signal<Driver | undefined>(undefined);
+  readonly assignedOrders = signal<Sale[]>([]);
+  readonly columns = ['orderNumber', 'customer', 'status', 'cod', 'scheduled'];
+
+  ngOnInit(): void {
+    const id = this.route.snapshot.paramMap.get('id');
+    if (!id) return;
+    this.driver.set(this.data.getDriver(id));
+    const sales = this.data.getSales({ driverId: id });
+    this.assignedOrders.set(
+      [...sales].sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
+    );
+  }
+
+  toggleActive(): void {
+    const d = this.driver();
+    if (!d) return;
+    this.data.toggleDriverActive(d.id);
+    this.driver.set(this.data.getDriver(d.id));
+    this.snack.open('Driver status updated', 'OK', { duration: 2000 });
+  }
+}

@@ -1,0 +1,73 @@
+import { Component, inject, OnInit, signal } from '@angular/core';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatTableModule } from '@angular/material/table';
+import { DataService } from '../../../core/services/data.service';
+import { Dispatch } from '../../../core/models';
+
+@Component({
+  selector: 'qbc-dispatch-list',
+  standalone: true,
+  imports: [
+    RouterLink,
+    ReactiveFormsModule,
+    MatTableModule,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+  ],
+  templateUrl: './dispatch-list.component.html',
+  styleUrl: './dispatch-list.component.scss',
+})
+export class DispatchListComponent implements OnInit {
+  private readonly data = inject(DataService);
+
+  readonly dispatches = signal<Dispatch[]>([]);
+  readonly zones = signal<string[]>([]);
+  readonly search = new FormControl('');
+  readonly zoneFilter = new FormControl('');
+  readonly statusFilter = new FormControl<'open' | 'closed' | ''>('');
+  readonly dateFilter = new FormControl('');
+
+  readonly columns = ['name', 'date', 'zone', 'driver', 'orders', 'status', 'actions'];
+
+  ngOnInit(): void {
+    this.zones.set(this.data.getDistinctZones());
+    this.refresh();
+    this.search.valueChanges.subscribe(() => this.refresh());
+    this.zoneFilter.valueChanges.subscribe(() => this.refresh());
+    this.statusFilter.valueChanges.subscribe(() => this.refresh());
+    this.dateFilter.valueChanges.subscribe(() => this.refresh());
+  }
+
+  refresh(): void {
+    const q = (this.search.value ?? '').toLowerCase();
+    const zone = this.zoneFilter.value ?? '';
+    const status = this.statusFilter.value ?? '';
+    const date = this.dateFilter.value ?? '';
+
+    this.dispatches.set(
+      this.data
+        .getDispatches()
+        .filter((d) => {
+          if (zone && d.zone !== zone) return false;
+          if (status && d.status !== status) return false;
+          if (date && d.date !== date) return false;
+          if (q) {
+            const hay = `${d.name} ${d.driverName ?? ''} ${d.zone ?? ''}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        })
+    );
+  }
+
+  pendingCount(): number {
+    return this.data.getDispatchPool().length;
+  }
+}

@@ -1,0 +1,195 @@
+﻿<qbc-page-header
+  title="WhatsApp"
+  subtitle="Call and message customers via WhatsApp. All activity is logged in QuickBox."
+  [backLink]="'/admin/dashboard'"
+  backLabel="â† Dashboard"
+/>
+
+<div class="stat-grid">
+  <mat-card class="stat">
+    <div class="stat-label">Logged calls</div>
+    <div class="stat-value">{{ stats().total }}</div>
+  </mat-card>
+  <mat-card class="stat">
+    <div class="stat-label">Answered / confirmed</div>
+    <div class="stat-value">{{ stats().answered }}</div>
+  </mat-card>
+  <mat-card class="stat">
+    <div class="stat-label">Callbacks</div>
+    <div class="stat-value">{{ stats().callbacks }}</div>
+  </mat-card>
+  <mat-card class="stat">
+    <div class="stat-label">Messages sent</div>
+    <div class="stat-value">{{ stats().messages }}</div>
+  </mat-card>
+</div>
+
+<mat-card class="quick-card">
+  <h3>Contact customer</h3>
+  <p class="hint">Opens WhatsApp on your phone or desktop. For voice calls, use the call button inside the WhatsApp chat.</p>
+  <form [formGroup]="quickContact" class="quick-form">
+    <mat-form-field appearance="outline">
+      <mat-label>Phone</mat-label>
+      <input matInput formControlName="phone" />
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Customer name</mat-label>
+      <input matInput formControlName="customerName" />
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Order # (optional)</mat-label>
+      <input matInput formControlName="orderNumber" />
+    </mat-form-field>
+    <div class="quick-actions">
+      <button mat-flat-button color="primary" type="button" (click)="quickCall()">
+        WhatsApp call
+      </button>
+      <button mat-stroked-button type="button" class="wa-btn" (click)="quickMessage()">WhatsApp message</button>
+    </div>
+  </form>
+</mat-card>
+
+<mat-tab-group animationDuration="0ms" (selectedIndexChange)="refresh()">
+  <mat-tab label="Calls">
+    <div class="tab-body">
+      <div class="filter-bar">
+        <mat-form-field appearance="outline">
+          <mat-label>Disposition</mat-label>
+          <mat-select [formControl]="dispositionFilter">
+            <mat-option value="all">All</mat-option>
+            <mat-option value="answered">Answered</mat-option>
+            <mat-option value="no_answer">No answer</mat-option>
+            <mat-option value="callback">Callback</mat-option>
+            <mat-option value="confirmed">Confirmed</mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
+
+      <div class="form-panel">
+        <h3 class="panel-title">Log inbound call</h3>
+        <form [formGroup]="logForm" (ngSubmit)="submitLog()" class="log-form">
+          <mat-form-field appearance="outline">
+            <mat-label>Phone</mat-label>
+            <input matInput formControlName="customerPhone" />
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Customer name</mat-label>
+            <input matInput formControlName="customerName" />
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Disposition</mat-label>
+            <mat-select formControlName="disposition">
+              <mat-option value="answered">Answered</mat-option>
+              <mat-option value="no_answer">No answer</mat-option>
+              <mat-option value="callback">Callback</mat-option>
+              <mat-option value="confirmed">Confirmed</mat-option>
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Agent</mat-label>
+            <input matInput formControlName="agentName" />
+          </mat-form-field>
+          <mat-form-field appearance="outline" class="full">
+            <mat-label>Notes</mat-label>
+            <input matInput formControlName="notes" />
+          </mat-form-field>
+          <button mat-flat-button color="primary" type="submit">Save call</button>
+        </form>
+      </div>
+
+      <div class="table-card">
+        <table mat-table [dataSource]="calls()">
+          <ng-container matColumnDef="createdAt">
+            <th mat-header-cell *matHeaderCellDef>Time</th>
+            <td mat-cell *matCellDef="let row">{{ row.createdAt | date:'short' }}</td>
+          </ng-container>
+          <ng-container matColumnDef="phone">
+            <th mat-header-cell *matHeaderCellDef>Phone</th>
+            <td mat-cell *matCellDef="let row">{{ row.customerPhone }}</td>
+          </ng-container>
+          <ng-container matColumnDef="customer">
+            <th mat-header-cell *matHeaderCellDef>Customer</th>
+            <td mat-cell *matCellDef="let row">{{ row.customerName }}</td>
+          </ng-container>
+          <ng-container matColumnDef="orderNumber">
+            <th mat-header-cell *matHeaderCellDef>Order</th>
+            <td mat-cell *matCellDef="let row">{{ row.orderNumber }}</td>
+          </ng-container>
+          <ng-container matColumnDef="disposition">
+            <th mat-header-cell *matHeaderCellDef>Disposition</th>
+            <td mat-cell *matCellDef="let row">{{ row.disposition }}</td>
+          </ng-container>
+          <ng-container matColumnDef="agent">
+            <th mat-header-cell *matHeaderCellDef>Agent</th>
+            <td mat-cell *matCellDef="let row">{{ row.agentName }}</td>
+          </ng-container>
+          <ng-container matColumnDef="actions">
+            <th mat-header-cell *matHeaderCellDef></th>
+            <td mat-cell *matCellDef="let row">
+              <qbc-contact-actions
+                [phone]="row.customerPhone"
+                [customerName]="row.customerName"
+                [saleId]="row.saleId"
+                [orderNumber]="row.orderNumber"
+                [compact]="true"
+              />
+            </td>
+          </ng-container>
+          <tr mat-header-row *matHeaderRowDef="callColumns"></tr>
+          <tr mat-row *matRowDef="let row; columns: callColumns"></tr>
+        </table>
+      </div>
+    </div>
+  </mat-tab>
+
+  <mat-tab label="Messages">
+    <div class="tab-body">
+      <div class="filter-bar">
+        <mat-form-field appearance="outline">
+          <mat-label>Channel</mat-label>
+          <mat-select [formControl]="messageChannelFilter">
+            <mat-option value="all">All</mat-option>
+            <mat-option value="sms">SMS</mat-option>
+            <mat-option value="whatsapp">WhatsApp</mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
+
+      <div class="table-card">
+        <table mat-table [dataSource]="messages()">
+          <ng-container matColumnDef="createdAt">
+            <th mat-header-cell *matHeaderCellDef>Time</th>
+            <td mat-cell *matCellDef="let row">{{ row.createdAt | date:'short' }}</td>
+          </ng-container>
+          <ng-container matColumnDef="phone">
+            <th mat-header-cell *matHeaderCellDef>Phone</th>
+            <td mat-cell *matCellDef="let row">{{ row.recipientPhone }}</td>
+          </ng-container>
+          <ng-container matColumnDef="customer">
+            <th mat-header-cell *matHeaderCellDef>Customer</th>
+            <td mat-cell *matCellDef="let row">{{ row.customerName }}</td>
+          </ng-container>
+          <ng-container matColumnDef="channel">
+            <th mat-header-cell *matHeaderCellDef>Channel</th>
+            <td mat-cell *matCellDef="let row">{{ row.channel }}</td>
+          </ng-container>
+          <ng-container matColumnDef="body">
+            <th mat-header-cell *matHeaderCellDef>Message</th>
+            <td mat-cell *matCellDef="let row" class="msg-cell">{{ row.body }}</td>
+          </ng-container>
+          <ng-container matColumnDef="sender">
+            <th mat-header-cell *matHeaderCellDef>Sent by</th>
+            <td mat-cell *matCellDef="let row">{{ row.senderName }}</td>
+          </ng-container>
+          <ng-container matColumnDef="status">
+            <th mat-header-cell *matHeaderCellDef>Status</th>
+            <td mat-cell *matCellDef="let row">{{ row.status }}</td>
+          </ng-container>
+          <tr mat-header-row *matHeaderRowDef="messageColumns"></tr>
+          <tr mat-row *matRowDef="let row; columns: messageColumns"></tr>
+        </table>
+      </div>
+    </div>
+  </mat-tab>
+</mat-tab-group>
+

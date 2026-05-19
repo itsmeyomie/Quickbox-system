@@ -1,0 +1,79 @@
+@if (sale(); as s) {
+  <div class="header-row">
+    <div>
+      <h1 class="page-title">{{ s.orderNumber }}</h1>
+      <qbc-status-chip [status]="s.status" />
+    </div>
+    <div class="header-actions">
+      <button mat-stroked-button (click)="printWaybill()">Print waybill</button>
+      <button mat-stroked-button (click)="downloadWaybillPdf()">Download PDF</button>
+      <a mat-button [routerLink]="['/track', s.trackingToken]" target="_blank">Track</a>
+      <a mat-button routerLink="/admin/orders">Back</a>
+    </div>
+  </div>
+  <div class="detail-grid">
+    <section class="card">
+      <h3>Customer</h3>
+      <p><strong>{{ s.customerName }}</strong></p>
+      <p>{{ s.customerPhone }}</p>
+      <p>{{ s.deliveryAddress.line1 }}, {{ s.deliveryAddress.city }}</p>
+      @if (s.zone) { <p>Zone: {{ s.zone }}</p> }
+      <qbc-contact-actions
+        [phone]="s.customerPhone"
+        [customerName]="s.customerName"
+        [saleId]="s.id"
+        [orderNumber]="s.orderNumber"
+        [trackingToken]="s.trackingToken"
+        [codAmount]="s.codAmount"
+      />
+    </section>
+    <section class="card">
+      <h3>Payment</h3>
+      <p>COD: {{ s.codAmount | currency:'KES':'symbol-narrow':'1.0-0' }}</p>
+      <p>Delivery fee: {{ s.deliveryFee | currency:'KES':'symbol-narrow':'1.0-0' }}</p>
+      <p>Total: {{ s.totalAmount | currency:'KES':'symbol-narrow':'1.0-0' }}</p>
+      <p>Method: {{ s.paymentMethod }}</p>
+    </section>
+    <section class="card">
+      <h3>Assignment</h3>
+      <p>Driver: {{ s.assignedDriverName || 'Unassigned' }}</p>
+      <p>Merchant: {{ s.merchantName }}</p>
+      <p>Scheduled: {{ s.scheduledDate | date:'mediumDate' }}</p>
+    </section>
+    <section class="card span-2">
+      <h3>Update status</h3>
+      <mat-form-field appearance="outline">
+        <mat-label>New status</mat-label>
+        <mat-select [(ngModel)]="nextStatus">
+          <mat-option value="">Select</mat-option>
+          @for (st of allowedNext(); track st) {
+            <mat-option [value]="st">{{ labels[st] }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <button mat-flat-button color="primary" (click)="updateStatus()" [disabled]="!nextStatus">Apply</button>
+    </section>
+    <section class="card span-2">
+      <h3>Assign driver</h3>
+      <mat-form-field appearance="outline">
+        <mat-label>Driver</mat-label>
+        <mat-select [(ngModel)]="selectedDriver">
+          @for (d of drivers; track d.id) {
+            <mat-option [value]="d.id">{{ d.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <button mat-stroked-button (click)="assignDriver()">Assign</button>
+    </section>
+    <section class="card span-2">
+      <h3>Timeline</h3>
+      <ul class="timeline">
+        @for (h of s.statusHistory; track h.at + h.status) {
+          <li><strong>{{ labels[h.status] }}</strong> — {{ h.at | date:'short' }}</li>
+        }
+      </ul>
+    </section>
+  </div>
+} @else {
+  <p>Order not found. <a routerLink="/admin/orders">Return to list</a></p>
+}

@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="384" height="576" viewBox="0 0 384 576">
+  <title>QuickBox Courier  Waybill label (4�6 in sample)</title>
+  <rect width="384" height="576" fill="#ffffff" stroke="#f97316" stroke-width="4" rx="6"/>
+  <!-- Header -->
+  <rect x="12" y="12" width="360" height="56" fill="#ffedd5" rx="4"/>
+  <rect x="20" y="20" width="40" height="40" fill="#f97316" rx="8"/>
+  <text x="40" y="46" text-anchor="middle" fill="#ffffff" font-family="Arial,sans-serif" font-size="22" font-weight="bold">Q</text>
+  <text x="68" y="38" fill="#ea580c" font-family="Arial,sans-serif" font-size="16" font-weight="bold">QuickBox Courier</text>
+  <text x="68" y="54" fill="#6b7280" font-family="Arial,sans-serif" font-size="10">Last-mile delivery</text>
+  <text x="372" y="36" text-anchor="end" fill="#111827" font-family="Consolas,monospace" font-size="14" font-weight="bold">QBC-NAI-000103</text>
+  <!-- Barcode placeholder -->
+  <g transform="translate(200,44)">
+    <rect x="0" y="0" width="4" height="22" fill="#111"/>
+    <rect x="6" y="0" width="2" height="22" fill="#111"/>
+    <rect x="10" y="0" width="6" height="22" fill="#111"/>
+    <rect x="18" y="0" width="3" height="22" fill="#111"/>
+    <rect x="23" y="0" width="5" height="22" fill="#111"/>
+    <rect x="30" y="0" width="2" height="22" fill="#111"/>
+    <rect x="34" y="0" width="4" height="22" fill="#111"/>
+    <rect x="40" y="0" width="8" height="22" fill="#111"/>
+    <rect x="50" y="0" width="2" height="22" fill="#111"/>
+    <rect x="54" y="0" width="5" height="22" fill="#111"/>
+    <rect x="61" y="0" width="3" height="22" fill="#111"/>
+    <rect x="66" y="0" width="6" height="22" fill="#111"/>
+    <rect x="74" y="0" width="2" height="22" fill="#111"/>
+    <rect x="78" y="0" width="4" height="22" fill="#111"/>
+    <rect x="84" y="0" width="7" height="22" fill="#111"/>
+    <rect x="93" y="0" width="2" height="22" fill="#111"/>
+    <rect x="97" y="0" width="5" height="22" fill="#111"/>
+    <rect x="104" y="0" width="4" height="22" fill="#111"/>
+    <rect x="110" y="0" width="2" height="22" fill="#111"/>
+    <rect x="114" y="0" width="6" height="22" fill="#111"/>
+    <rect x="122" y="0" width="3" height="22" fill="#111"/>
+    <rect x="127" y="0" width="5" height="22" fill="#111"/>
+    <rect x="134" y="0" width="2" height="22" fill="#111"/>
+    <rect x="138" y="0" width="4" height="22" fill="#111"/>
+    <rect x="144" y="0" width="8" height="22" fill="#111"/>
+    <rect x="154" y="0" width="2" height="22" fill="#111"/>
+    <rect x="158" y="0" width="6" height="22" fill="#111"/>
+  </g>
+  <!-- Deliver to -->
+  <text x="20" y="96" fill="#6b7280" font-family="Arial,sans-serif" font-size="10" letter-spacing="1">DELIVER TO</text>
+  <text x="20" y="122" fill="#111827" font-family="Arial,sans-serif" font-size="20" font-weight="bold">Faith Muthoni</text>
+  <text x="20" y="142" fill="#111827" font-family="Arial,sans-serif" font-size="14" font-weight="600">+254 711 111 103</text>
+  <text x="20" y="162" fill="#374151" font-family="Arial,sans-serif" font-size="12">Westlands Square, Block A</text>
+  <text x="20" y="178" fill="#374151" font-family="Arial,sans-serif" font-size="12">Nairobi � Westlands</text>
+  <!-- QR placeholder -->
+  <rect x="268" y="88" width="100" height="100" fill="#f9fafb" stroke="#e5e7eb"/>
+  <rect x="278" y="98" width="20" height="20" fill="#111"/>
+  <rect x="318" y="98" width="20" height="20" fill="#111"/>
+  <rect x="278" y="138" width="20" height="20" fill="#111"/>
+  <rect x="298" y="118" width="20" height="20" fill="#f97316"/>
+  <rect x="318" y="138" width="20" height="20" fill="#111"/>
+  <text x="318" y="200" text-anchor="middle" fill="#6b7280" font-family="Arial,sans-serif" font-size="9">Scan to track</text>
+  <!-- Details grid -->
+  <line x1="12" y1="210" x2="372" y2="210" stroke="#ffedd5" stroke-width="2"/>
+  <text x="20" y="232" fill="#6b7280" font-family="Arial,sans-serif" font-size="9">MERCHANT</text>
+  <text x="20" y="248" fill="#111827" font-family="Arial,sans-serif" font-size="11">Glow Beauty Kenya</text>
+  <text x="200" y="232" fill="#6b7280" font-family="Arial,sans-serif" font-size="9">SCHEDULED</text>
+  <text x="200" y="248" fill="#111827" font-family="Arial,sans-serif" font-size="11">16 May 2026</text>
+  <text x="20" y="272" fill="#6b7280" font-family="Arial,sans-serif" font-size="9">PAYMENT</text>
+  <text x="20" y="288" fill="#111827" font-family="Arial,sans-serif" font-size="11">COD</text>
+  <!-- COD box -->
+  <rect x="12" y="300" width="360" height="44" fill="#ffedd5" rx="4"/>
+  <text x="24" y="322" fill="#6b7280" font-family="Arial,sans-serif" font-size="10">COD COLLECT</text>
+  <text x="360" y="332" text-anchor="end" fill="#c2410c" font-family="Arial,sans-serif" font-size="22" font-weight="bold">KES 2,500</text>
+  <!-- Items -->
+  <text x="20" y="368" fill="#111827" font-family="Arial,sans-serif" font-size="11">
+    <tspan font-weight="bold">Items:</tspan> Vitamin C Serum �1
+  </text>
+  <text x="20" y="386" fill="#111827" font-family="Arial,sans-serif" font-size="11">
+    <tspan font-weight="bold">Notes:</tspan> Call before delivery
+  </text>
+  <!-- Footer -->
+  <line x1="12" y1="400" x2="372" y2="400" stroke="#d1d5db" stroke-width="1" stroke-dasharray="4 3"/>
+  <text x="20" y="418" fill="#6b7280" font-family="Arial,sans-serif" font-size="8">Track: https://app.quickbox.co.ke/track/trk-sale-003</text>
+  <text x="360" y="418" text-anchor="end" fill="#9ca3af" font-family="Arial,sans-serif" font-size="8" font-style="italic">4�6 in label</text>
+</svg>

@@ -1,0 +1,41 @@
+.hub-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+.hub-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 18px;
+  background: #fff;
+  border-radius: 14px;
+  text-decoration: none;
+  color: #0f172a;
+  border: 1px solid #e2e8f0;
+  transition: border-color 0.15s, box-shadow 0.15s;
+
+  mat-icon {
+    color: var(--qbc-primary);
+    font-size: 28px;
+    width: 28px;
+    height: 28px;
+  }
+
+  > span:nth-child(2) {
+    font-weight: 700;
+    font-size: 1rem;
+  }
+
+  .count {
+    font-size: 0.8125rem;
+    color: #64748b;
+  }
+
+  &:hover {
+    border-color: var(--qbc-primary-muted);
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+  }
+}

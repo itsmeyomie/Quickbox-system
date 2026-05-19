@@ -1,0 +1,36 @@
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.stat {
+  padding: 16px;
+  border-radius: 12px;
+  box-shadow: none;
+  border: 1px solid #e5e7eb;
+}
+.stat-label {
+  font-size: 0.8125rem;
+  color: #64748b;
+  margin-bottom: 8px;
+}
+.stat-value {
+  font-size: 1.375rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+.section-title {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  margin: 0 0 12px;
+}
+.table-card {
+  background: #fff;
+  border-radius: 12px;
+  border: 1px solid #e5e7eb;
+  overflow: auto;
+}
+table {
+  width: 100%;
+}

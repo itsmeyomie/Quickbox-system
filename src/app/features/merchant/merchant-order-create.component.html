@@ -1,0 +1,16 @@
+<h1 class="page-title">New order</h1>
+<form [formGroup]="form" (ngSubmit)="submit()" class="form-grid">
+  <mat-form-field appearance="outline"><mat-label>Customer</mat-label><input matInput formControlName="customerName" /></mat-form-field>
+  <mat-form-field appearance="outline"><mat-label>Phone</mat-label><input matInput formControlName="customerPhone" /></mat-form-field>
+  <mat-form-field appearance="outline" class="span-2"><mat-label>Address</mat-label><input matInput formControlName="addressLine1" /></mat-form-field>
+  <mat-form-field appearance="outline"><mat-label>City</mat-label><input matInput formControlName="city" /></mat-form-field>
+  <mat-form-field appearance="outline"><mat-label>Product</mat-label><input matInput formControlName="productName" /></mat-form-field>
+  <mat-form-field appearance="outline"><mat-label>Qty</mat-label><input matInput type="number" formControlName="quantity" /></mat-form-field>
+  <mat-form-field appearance="outline"><mat-label>Unit price</mat-label><input matInput type="number" formControlName="unitPrice" /></mat-form-field>
+  <mat-form-field appearance="outline"><mat-label>Delivery fee</mat-label><input matInput type="number" formControlName="deliveryFee" /></mat-form-field>
+  <mat-form-field appearance="outline"><mat-label>Date</mat-label><input matInput type="date" formControlName="scheduledDate" /></mat-form-field>
+  <div class="span-2">
+    <button mat-flat-button color="primary" type="submit">Submit order</button>
+    <a mat-button routerLink="/merchant/orders">Cancel</a>
+  </div>
+</form>

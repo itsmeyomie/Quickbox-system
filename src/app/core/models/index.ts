@@ -1,0 +1,306 @@
+export type UserRole =
+  | 'super_admin'
+  | 'operations_manager'
+  | 'dispatch_manager'
+  | 'accountant'
+  | 'call_center'
+  | 'merchant_admin'
+  | 'merchant_staff'
+  | 'driver'
+  | 'field_manager';
+
+export type Portal = 'admin' | 'merchant' | 'driver' | 'manager';
+
+export interface UserProfile {
+  id: string;
+  email: string;
+  displayName: string;
+  role: UserRole;
+  orgId: string;
+  merchantId?: string;
+  driverId?: string;
+  ouId?: string;
+  portal: Portal;
+  active: boolean;
+}
+
+export interface Organization {
+  id: string;
+  name: string;
+  currency: string;
+  timezone: string;
+  createdAt: string;
+}
+
+export interface LineItem {
+  sku?: string;
+  name: string;
+  quantity: number;
+  unitPrice: number;
+}
+
+export interface Address {
+  line1: string;
+  line2?: string;
+  city: string;
+  zone?: string;
+}
+
+export type SaleStatus =
+  | 'pending'
+  | 'confirmed'
+  | 'picking'
+  | 'packed'
+  | 'dispatched'
+  | 'out_for_delivery'
+  | 'delivered'
+  | 'failed'
+  | 'cancelled'
+  | 'returned';
+
+export interface StatusChange {
+  status: SaleStatus;
+  at: string;
+  by: string;
+  note?: string;
+}
+
+export interface Sale {
+  id: string;
+  orgId: string;
+  orderNumber: string;
+  merchantId: string;
+  merchantName?: string;
+  customerName: string;
+  customerPhone: string;
+  deliveryAddress: Address;
+  lineItems: LineItem[];
+  status: SaleStatus;
+  statusHistory: StatusChange[];
+  codAmount: number;
+  deliveryFee: number;
+  totalAmount: number;
+  paymentMethod: 'cod' | 'prepaid' | 'partial';
+  scheduledDate?: string;
+  assignedDriverId?: string;
+  assignedDriverName?: string;
+  dispatchId?: string;
+  zone?: string;
+  notes?: string;
+  trackingToken: string;
+  waybillPrinted: boolean;
+  source: 'manual' | 'merchant' | 'api' | 'csv' | 'google_sheet';
+  externalRef?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface MerchantSheetIntegration {
+  /** Google Sheet ID from the URL */
+  sheetId?: string;
+  /** Tab gid (default 0) */
+  gid?: string;
+  /** Optional full published CSV URL (overrides sheetId/gid) */
+  publishedCsvUrl?: string;
+  /** Secret for Apps Script / bulk API (Bearer token) */
+  webhookSecret?: string;
+  /** Server sync every 15 min when Firebase Functions are deployed */
+  sheetSyncEnabled?: boolean;
+  lastSyncAt?: string;
+  lastSyncImported?: number;
+  lastSyncError?: string;
+}
+
+export interface Merchant {
+  id: string;
+  orgId: string;
+  name: string;
+  contactName: string;
+  email: string;
+  phone: string;
+  portalEnabled: boolean;
+  active: boolean;
+  codFeePercent: number;
+  createdAt: string;
+  sheetIntegration?: MerchantSheetIntegration;
+}
+
+export interface Driver {
+  id: string;
+  orgId: string;
+  name: string;
+  phone: string;
+  vehicle?: string;
+  active: boolean;
+  ouId?: string;
+  createdAt: string;
+}
+
+export interface Dispatch {
+  id: string;
+  orgId: string;
+  name: string;
+  date: string;
+  zone?: string;
+  driverId?: string;
+  driverName?: string;
+  saleIds: string[];
+  status: 'open' | 'closed';
+  createdAt: string;
+}
+
+export interface DashboardStats {
+  ordersToday: number;
+  deliveredToday: number;
+  failedToday: number;
+  pendingDispatch: number;
+  codCollectedToday: number;
+  codExpectedToday: number;
+  activeDrivers: number;
+  activeMerchants: number;
+}
+
+export const SALE_STATUS_LABELS: Record<SaleStatus, string> = {
+  pending: 'Pending',
+  confirmed: 'Confirmed',
+  picking: 'Picking',
+  packed: 'Packed',
+  dispatched: 'Dispatched',
+  out_for_delivery: 'Out for Delivery',
+  delivered: 'Delivered',
+  failed: 'Failed',
+  cancelled: 'Cancelled',
+  returned: 'Returned',
+};
+
+export const ALLOWED_TRANSITIONS: Record<SaleStatus, SaleStatus[]> = {
+  pending: ['confirmed', 'cancelled'],
+  confirmed: ['picking', 'cancelled'],
+  picking: ['packed', 'cancelled'],
+  packed: ['dispatched', 'cancelled'],
+  dispatched: ['out_for_delivery', 'cancelled'],
+  out_for_delivery: ['delivered', 'failed'],
+  delivered: [],
+  failed: ['returned', 'pending'],
+  cancelled: [],
+  returned: [],
+};
+
+export interface RemittanceBatch {
+  id: string;
+  orgId: string;
+  merchantId: string;
+  merchantName?: string;
+  periodStart: string;
+  periodEnd: string;
+  orderCount: number;
+  grossCod: number;
+  deliveryFees: number;
+  codFees: number;
+  netPayable: number;
+  status: 'draft' | 'paid' | 'reversed';
+  createdAt: string;
+}
+
+export interface CallRecord {
+  id: string;
+  customerPhone: string;
+  customerName?: string;
+  saleId?: string;
+  orderNumber?: string;
+  disposition: 'answered' | 'no_answer' | 'callback' | 'confirmed';
+  direction?: 'inbound' | 'outbound';
+  durationSec?: number;
+  agentName: string;
+  notes?: string;
+  createdAt: string;
+}
+
+export type MessageChannel = 'sms' | 'whatsapp';
+export type MessageStatus = 'sent' | 'failed' | 'queued';
+
+export interface MessageRecord {
+  id: string;
+  recipientPhone: string;
+  customerName?: string;
+  saleId?: string;
+  orderNumber?: string;
+  channel: MessageChannel;
+  body: string;
+  templateId?: string;
+  status: MessageStatus;
+  senderName: string;
+  providerRef?: string;
+  errorMessage?: string;
+  createdAt: string;
+}
+
+/** Phone + optional order context for call/SMS actions. */
+export interface ContactContext {
+  phone: string;
+  customerName?: string;
+  saleId?: string;
+  orderNumber?: string;
+  trackingToken?: string;
+  codAmount?: number;
+}
+
+export interface SystemUser {
+  id: string;
+  email: string;
+  displayName: string;
+  role: UserRole;
+  active: boolean;
+  lastLoginAt?: string;
+  portal?: Portal;
+  merchantId?: string;
+  driverId?: string;
+}
+
+/** Admin → Users: create a portal login */
+export interface CreatePortalUserInput {
+  displayName: string;
+  email: string;
+  password: string;
+  role: UserRole;
+  merchantId?: string;
+  driverId?: string;
+}
+
+/** Admin → Merchants: create vendor + optional portal login */
+export interface CreateVendorInput {
+  name: string;
+  contactName: string;
+  email: string;
+  phone: string;
+  codFeePercent?: number;
+  portalEnabled?: boolean;
+  createPortalLogin?: boolean;
+  loginEmail?: string;
+  loginPassword?: string;
+  loginDisplayName?: string;
+}
+
+export interface DeliveryZone {
+  id: string;
+  name: string;
+  active: boolean;
+}
+
+export interface DispatchManagerRun {
+  id: string;
+  startedAt: string;
+  status: 'running' | 'completed' | 'paused';
+  assignedCount: number;
+  paused: boolean;
+}
+
+export * from './warehouse.models';
+export * from './integration.models';
+
+export interface AccountingSummary {
+  incomeToday: number;
+  remittancesPending: number;
+  remittancesPaidMonth: number;
+  codOutstanding: number;
+}

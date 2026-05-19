@@ -1,0 +1,98 @@
+<qbc-page-header title="Orders" subtitle="Sales list with bulk status and delivery date updates (Citysprint-style).">
+  <a mat-flat-button color="primary" routerLink="/admin/orders/new">New order</a>
+</qbc-page-header>
+
+<div class="filters">
+  <mat-form-field appearance="outline">
+    <mat-label>Search</mat-label>
+    <input matInput [formControl]="search" placeholder="Order #, name, phone" />
+  </mat-form-field>
+  <mat-form-field appearance="outline">
+    <mat-label>Status</mat-label>
+    <mat-select [formControl]="statusFilter">
+      <mat-option value="">All</mat-option>
+      @for (s of labels | keyvalue; track s.key) {
+        <mat-option [value]="s.key">{{ s.value }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+</div>
+
+@if (selectedIds().size) {
+  <div class="bulk-bar table-card">
+    <strong>{{ selectedIds().size }} selected</strong>
+    <mat-form-field appearance="outline">
+      <mat-label>Bulk status</mat-label>
+      <mat-select [formControl]="bulkStatus">
+        <mat-option value="">Choose</mat-option>
+        @for (s of labels | keyvalue; track s.key) {
+          <mat-option [value]="s.key">{{ s.value }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <button mat-stroked-button type="button" (click)="applyBulkStatus()">Apply status</button>
+    <mat-form-field appearance="outline">
+      <mat-label>Delivery date</mat-label>
+      <input matInput type="date" [formControl]="bulkDate" />
+    </mat-form-field>
+    <button mat-stroked-button type="button" (click)="applyBulkDate()">Apply date</button>
+  </div>
+}
+
+<div class="table-card">
+  <table mat-table [dataSource]="orders()">
+    <ng-container matColumnDef="select">
+      <th mat-header-cell *matHeaderCellDef>
+        <mat-checkbox [checked]="allSelected()" (change)="toggleAll($event.checked)" />
+      </th>
+      <td mat-cell *matCellDef="let row">
+        <mat-checkbox [checked]="isSelected(row.id)" (change)="toggle(row.id, $event.checked)" />
+      </td>
+    </ng-container>
+    <ng-container matColumnDef="orderNumber">
+      <th mat-header-cell *matHeaderCellDef>Order #</th>
+      <td mat-cell *matCellDef="let row">
+        <a [routerLink]="['/admin/orders', row.id]">{{ row.orderNumber }}</a>
+      </td>
+    </ng-container>
+    <ng-container matColumnDef="customer">
+      <th mat-header-cell *matHeaderCellDef>Customer</th>
+      <td mat-cell *matCellDef="let row">{{ row.customerName }}<br /><small>{{ row.customerPhone }}</small></td>
+    </ng-container>
+    <ng-container matColumnDef="merchant">
+      <th mat-header-cell *matHeaderCellDef>Merchant</th>
+      <td mat-cell *matCellDef="let row">{{ row.merchantName }}</td>
+    </ng-container>
+    <ng-container matColumnDef="status">
+      <th mat-header-cell *matHeaderCellDef>Status</th>
+      <td mat-cell *matCellDef="let row"><qbc-status-chip [status]="row.status" /></td>
+    </ng-container>
+    <ng-container matColumnDef="cod">
+      <th mat-header-cell *matHeaderCellDef>COD</th>
+      <td mat-cell *matCellDef="let row">{{ row.codAmount | currency:'KES':'symbol-narrow':'1.0-0' }}</td>
+    </ng-container>
+    <ng-container matColumnDef="scheduled">
+      <th mat-header-cell *matHeaderCellDef>Scheduled</th>
+      <td mat-cell *matCellDef="let row">{{ row.scheduledDate | date:'mediumDate' }}</td>
+    </ng-container>
+    <ng-container matColumnDef="actions">
+      <th mat-header-cell *matHeaderCellDef></th>
+      <td mat-cell *matCellDef="let row">
+        <qbc-contact-actions
+          [phone]="row.customerPhone"
+          [customerName]="row.customerName"
+          [saleId]="row.id"
+          [orderNumber]="row.orderNumber"
+          [trackingToken]="row.trackingToken"
+          [codAmount]="row.codAmount"
+          [compact]="true"
+        />
+        <button mat-button type="button" (click)="printWaybill(row.id, $event)">Print</button>
+        <button mat-button type="button" (click)="downloadWaybillPdf(row.id, $event)">PDF</button>
+        <a mat-button [routerLink]="['/track', row.trackingToken]" target="_blank">Track</a>
+      </td>
+    </ng-container>
+    <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+    <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+  </table>
+</div>

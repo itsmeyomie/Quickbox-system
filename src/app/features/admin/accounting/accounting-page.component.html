@@ -1,0 +1,55 @@
+<qbc-page-header
+  title="Accounting"
+  subtitle="Cash view from delivered COD and remittance pipeline."
+  [backLink]="'/admin/dashboard'"
+  backLabel="← Dashboard"
+>
+  <a mat-stroked-button routerLink="/admin/remittances">Remittances</a>
+</qbc-page-header>
+
+@if (summary(); as s) {
+  <div class="stat-grid">
+    <mat-card class="stat">
+      <div class="stat-label">Income today (COD delivered)</div>
+      <div class="stat-value">{{ s.incomeToday | currency:'KES':'symbol-narrow':'1.0-0' }}</div>
+    </mat-card>
+    <mat-card class="stat">
+      <div class="stat-label">Remittances pending</div>
+      <div class="stat-value">{{ s.remittancesPending }}</div>
+    </mat-card>
+    <mat-card class="stat">
+      <div class="stat-label">Remittances paid (month)</div>
+      <div class="stat-value">{{ s.remittancesPaidMonth }}</div>
+    </mat-card>
+    <mat-card class="stat">
+      <div class="stat-label">COD in pipeline</div>
+      <div class="stat-value">{{ s.codOutstanding | currency:'KES':'symbol-narrow':'1.0-0' }}</div>
+    </mat-card>
+  </div>
+}
+
+<h2 class="section-title">Recent delivered COD</h2>
+<div class="table-card">
+  <table mat-table [dataSource]="incomeRows()">
+    <ng-container matColumnDef="orderNumber">
+      <th mat-header-cell *matHeaderCellDef>Order</th>
+      <td mat-cell *matCellDef="let row">
+        <a [routerLink]="['/admin/orders', row.id]">{{ row.orderNumber }}</a>
+      </td>
+    </ng-container>
+    <ng-container matColumnDef="merchant">
+      <th mat-header-cell *matHeaderCellDef>Merchant</th>
+      <td mat-cell *matCellDef="let row">{{ row.merchantName }}</td>
+    </ng-container>
+    <ng-container matColumnDef="delivered">
+      <th mat-header-cell *matHeaderCellDef>Delivered</th>
+      <td mat-cell *matCellDef="let row">{{ row.updatedAt | date:'mediumDate' }}</td>
+    </ng-container>
+    <ng-container matColumnDef="cod">
+      <th mat-header-cell *matHeaderCellDef>COD</th>
+      <td mat-cell *matCellDef="let row">{{ row.codAmount | currency:'KES':'symbol-narrow':'1.0-0' }}</td>
+    </ng-container>
+    <tr mat-header-row *matHeaderRowDef="incomeColumns"></tr>
+    <tr mat-row *matRowDef="let row; columns: incomeColumns"></tr>
+  </table>
+</div>

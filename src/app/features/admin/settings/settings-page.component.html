@@ -1,0 +1,61 @@
+<qbc-page-header
+  title="Settings"
+  subtitle="Organization config and in-memory database tools for local testing."
+/>
+
+<div class="table-card settings-block">
+  <h3>Organization</h3>
+  <p><strong>{{ org.name }}</strong></p>
+  <p>Currency: {{ org.currency }} · Timezone: {{ org.timezone }}</p>
+</div>
+
+<div class="table-card settings-block backend-card">
+  <h3>Data backend</h3>
+  @if (backendInfo(); as info) {
+    <p>
+      Active store: <strong class="backend-tag" [class.memory]="info.isMemory">{{ info.backend }}</strong>
+      @if (info.isMemory) {
+        <span> — all modules read/write through <code>MemoryDbService</code></span>
+      }
+    </p>
+  }
+  <p>Configured: <code>{{ dataBackend }}</code> · Demo auth: <strong>{{ demoMode ? 'On' : 'Off' }}</strong></p>
+  <p class="muted">Production build uses <code>environment.ts</code> (Firebase when connected).</p>
+</div>
+
+@if (memoryStats(); as stats) {
+  <div class="table-card settings-block">
+    <h3>In-memory database</h3>
+    <div class="stats-grid">
+      <div class="stat"><span class="label">Orders</span><span class="val">{{ stats.sales }}</span></div>
+      <div class="stat"><span class="label">Merchants</span><span class="val">{{ stats.merchants }}</span></div>
+      <div class="stat"><span class="label">Drivers</span><span class="val">{{ stats.drivers }}</span></div>
+      <div class="stat"><span class="label">Dispatches</span><span class="val">{{ stats.dispatches }}</span></div>
+      <div class="stat"><span class="label">Remittances</span><span class="val">{{ stats.remittances }}</span></div>
+      <div class="stat"><span class="label">Calls</span><span class="val">{{ stats.calls }}</span></div>
+      <div class="stat"><span class="label">Users</span><span class="val">{{ stats.systemUsers }}</span></div>
+      <div class="stat"><span class="label">Zones</span><span class="val">{{ stats.zones }}</span></div>
+      <div class="stat"><span class="label">Warehouses</span><span class="val">{{ stats.warehouses }}</span></div>
+      <div class="stat"><span class="label">Products</span><span class="val">{{ stats.products }}</span></div>
+      <div class="stat"><span class="label">Stock moves</span><span class="val">{{ stats.stockMovements }}</span></div>
+      <div class="stat"><span class="label">Integrations</span><span class="val">{{ stats.integrations }}</span></div>
+    </div>
+    <p>
+      Persist: <strong>{{ stats.persistMode }}</strong> · Next order # seq: <strong>{{ stats.orderSeq }}</strong>
+    </p>
+    @if (stats.lastUpdatedAt) {
+      <p class="muted">Last write: {{ stats.lastUpdatedAt | date: 'medium' }}</p>
+    }
+    <p class="hint">
+      Session storage key: <code>qbc_memory_db_v1</code>. Export JSON to backup; reseed if warehouse or integrations look empty.
+    </p>
+    <div class="btn-row">
+      <button mat-stroked-button type="button" (click)="refreshStats()">Refresh counts</button>
+      <button mat-stroked-button type="button" (click)="exportDb()">Export JSON</button>
+      <button mat-stroked-button type="button" (click)="importDb()">Import JSON</button>
+      <button mat-stroked-button type="button" (click)="reseed()">Reseed demo</button>
+      <button mat-stroked-button color="warn" type="button" (click)="reset()">Reset to seed</button>
+      <button mat-stroked-button color="warn" type="button" (click)="clear()">Clear all</button>
+    </div>
+  </div>
+}

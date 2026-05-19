@@ -1,0 +1,96 @@
+<div class="print-toolbar no-print">
+  <strong>Dispatch manifest</strong>
+  <div class="print-toolbar-actions">
+    @if (dispatch()) {
+      <button mat-stroked-button type="button" (click)="printWaybills()">Print all waybills</button>
+      <button mat-stroked-button type="button" (click)="downloadWaybillsPdf()">Waybills PDF</button>
+    }
+    <button mat-flat-button color="primary" type="button" (click)="doPrint()">Print manifest</button>
+    <button mat-stroked-button type="button" (click)="downloadPdf()">Download PDF</button>
+    <button mat-stroked-button type="button" (click)="downloadExcel()">Download Excel</button>
+    <button mat-stroked-button type="button" (click)="close()">Close</button>
+  </div>
+</div>
+
+@if (!dispatch()) {
+  <p class="print-empty">Dispatch not found.</p>
+} @else {
+  @let d = dispatch()!;
+  <article class="dispatch-page">
+    <header class="dispatch-header">
+      <div class="brand-block">
+        <img class="brand-mark-img" src="/assets/img/logo/logo.png" alt="QuickBox Logo" width="40" height="40" />
+        <div>
+          <h1>Dispatch manifest</h1>
+          <p class="dispatch-name">{{ d.name }}</p>
+        </div>
+      </div>
+      <div class="dispatch-meta-grid">
+        <div><span class="label">Date</span><span>{{ d.date | date: 'fullDate' }}</span></div>
+        <div><span class="label">Driver</span><span>{{ d.driverName || 'Unassigned' }}</span></div>
+        <div><span class="label">Zone</span><span>{{ d.zone || 'All zones' }}</span></div>
+        <div><span class="label">Status</span><span>{{ d.status | uppercase }}</span></div>
+        <div><span class="label">Orders</span><span>{{ sales().length }}</span></div>
+        <div>
+          <span class="label">Total COD</span>
+          <span>{{ totalCod() | currency: 'KES' : 'symbol-narrow' : '1.0-0' }}</span>
+        </div>
+      </div>
+    </header>
+
+    <table class="dispatch-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Order</th>
+          <th>Customer</th>
+          <th>Phone</th>
+          <th>Zone</th>
+          <th>Address</th>
+          <th>COD</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (sale of sales(); track sale.id; let i = $index) {
+          <tr>
+            <td>{{ i + 1 }}</td>
+            <td class="mono">{{ sale.orderNumber }}</td>
+            <td>{{ sale.customerName }}</td>
+            <td>{{ sale.customerPhone }}</td>
+            <td>{{ sale.zone || '—' }}</td>
+            <td>{{ sale.deliveryAddress.line1 }}, {{ sale.deliveryAddress.city }}</td>
+            <td>{{ sale.codAmount | currency: 'KES' : 'symbol-narrow' : '1.0-0' }}</td>
+            <td>{{ labels[sale.status] }}</td>
+          </tr>
+        }
+      </tbody>
+      <tfoot>
+        <tr>
+          <td colspan="6"><strong>Totals</strong></td>
+          <td colspan="2">
+            <strong>{{ totalCod() | currency: 'KES' : 'symbol-narrow' : '1.0-0' }}</strong>
+            ({{ sales().length }} orders)
+          </td>
+        </tr>
+      </tfoot>
+    </table>
+
+    <section class="signatures">
+      <div class="sig-box">
+        <p>Dispatcher signature</p>
+        <div class="sig-line"></div>
+        <p class="sig-date">Date: _______________</p>
+      </div>
+      <div class="sig-box">
+        <p>Driver signature</p>
+        <div class="sig-line"></div>
+        <p class="sig-date">Date: _______________</p>
+      </div>
+    </section>
+
+    <footer class="dispatch-footer">
+      Printed {{ d.createdAt | date: 'medium' }} · QuickBox Courier
+    </footer>
+  </article>
+}

@@ -1,0 +1,101 @@
+import { CurrencyPipe } from '@angular/common';
+import { Component, inject, OnInit, signal } from '@angular/core';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
+import { MatTableModule } from '@angular/material/table';
+import { DataService } from '../../../core/services/data.service';
+import { Merchant, RemittanceBatch } from '../../../core/models';
+import { PageHeaderComponent } from '../../../shared/page-header.component';
+import { RemittancePreviewDialogComponent } from './remittance-preview-dialog.component';
+
+@Component({
+  selector: 'qbc-remittances-page',
+  standalone: true,
+  imports: [
+    ReactiveFormsModule,
+    PageHeaderComponent,
+    MatTableModule,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+    CurrencyPipe,
+    MatSnackBarModule,
+  ],
+  templateUrl: './remittances-page.component.html',
+  styleUrl: './remittances-page.component.scss',
+})
+export class RemittancesPageComponent implements OnInit {
+  private readonly data = inject(DataService);
+  private readonly dialog = inject(MatDialog);
+  private readonly snack = inject(MatSnackBar);
+  private readonly route = inject(ActivatedRoute);
+
+  readonly merchants = signal<Merchant[]>([]);
+  readonly batches = signal<RemittanceBatch[]>([]);
+  readonly merchantFilter = new FormControl<string | null>(null);
+  readonly statusFilter = new FormControl<'all' | RemittanceBatch['status']>('all');
+  readonly previewMerchantId = new FormControl<string | null>(null);
+  readonly periodStart = new FormControl(this.monthStart());
+  readonly periodEnd = new FormControl(this.today());
+
+  readonly displayedColumns = ['merchant', 'period', 'orders', 'gross', 'fees', 'net', 'status'];
+
+  ngOnInit(): void {
+    this.merchants.set(this.data.getMerchants());
+    const qpMerchant = this.route.snapshot.queryParamMap.get('merchant');
+    if (qpMerchant) {
+      this.merchantFilter.setValue(qpMerchant);
+      this.previewMerchantId.setValue(qpMerchant);
+    }
+    this.refresh();
+    this.merchantFilter.valueChanges.subscribe(() => this.refresh());
+    this.statusFilter.valueChanges.subscribe(() => this.refresh());
+  }
+
+  private monthStart(): string {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
+  }
+
+  private today(): string {
+    return new Date().toISOString().slice(0, 10);
+  }
+
+  refresh(): void {
+    const mid = this.merchantFilter.value || undefined;
+    const st = this.statusFilter.value;
+    let list = this.data.getRemittances({ merchantId: mid });
+    if (st && st !== 'all') {
+      list = list.filter((b) => b.status === st);
+    }
+    this.batches.set(list);
+  }
+
+  openPreview(): void {
+    const merchantId = this.previewMerchantId.value;
+    const start = this.periodStart.value;
+    const end = this.periodEnd.value;
+    if (!merchantId || !start || !end) {
+      this.snack.open('Pick merchant and period', 'OK', { duration: 2500 });
+      return;
+    }
+    try {
+      const draft = this.data.createRemittancePreview(merchantId, start, end);
+      this.dialog
+        .open(RemittancePreviewDialogComponent, { width: '420px', data: draft })
+        .afterClosed()
+        .subscribe((saved) => {
+          if (saved) this.refresh();
+        });
+    } catch {
+      this.snack.open('Could not build preview', 'OK', { duration: 2500 });
+    }
+  }
+}

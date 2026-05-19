@@ -1,0 +1,67 @@
+<qbc-page-header
+  title="Operations dashboard"
+  subtitle="Today's courier performance at a glance."
+/>
+
+<div class="card-grid">
+  <div class="stat-card accent">
+    <div class="label">Orders today</div>
+    <div class="value">{{ stats()?.ordersToday ?? 0 }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="label">Delivered</div>
+    <div class="value">{{ stats()?.deliveredToday ?? 0 }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="label">Pending dispatch</div>
+    <div class="value">{{ stats()?.pendingDispatch ?? 0 }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="label">COD expected today</div>
+    <div class="value">{{ stats()?.codExpectedToday ?? 0 | currency:'KES':'symbol-narrow':'1.0-0' }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="label">COD collected</div>
+    <div class="value">{{ stats()?.codCollectedToday ?? 0 | currency:'KES':'symbol-narrow':'1.0-0' }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="label">Active drivers</div>
+    <div class="value">{{ stats()?.activeDrivers ?? 0 }}</div>
+  </div>
+</div>
+
+<h2 class="section-heading">Quick actions</h2>
+<div class="quick-grid">
+  <a class="quick-card" routerLink="/admin/orders/new">
+    <mat-icon>add_circle</mat-icon>
+    <span>New order</span>
+  </a>
+  <a class="quick-card" routerLink="/admin/dispatch/create">
+    <mat-icon>local_shipping</mat-icon>
+    <span>Create dispatch</span>
+  </a>
+  <a class="quick-card" routerLink="/admin/waybills">
+    <mat-icon>receipt_long</mat-icon>
+    <span>Print waybills</span>
+  </a>
+  <a class="quick-card" routerLink="/admin/remittances">
+    <mat-icon>payments</mat-icon>
+    <span>Remittances</span>
+  </a>
+  <a class="quick-card" routerLink="/admin/call-center">
+    <mat-icon>headset_mic</mat-icon>
+    <span>Call center</span>
+  </a>
+  <a class="quick-card" routerLink="/admin/dispatch-manager">
+    <mat-icon>bolt</mat-icon>
+    <span>Auto-assign</span>
+  </a>
+  <a class="quick-card" routerLink="/admin/warehouse">
+    <mat-icon>warehouse</mat-icon>
+    <span>Warehouse</span>
+  </a>
+  <a class="quick-card" routerLink="/admin/integrations">
+    <mat-icon>hub</mat-icon>
+    <span>Integrations</span>
+  </a>
+</div>

@@ -1,0 +1,151 @@
+<h1 class="page-title">Import orders</h1>
+<p class="page-subtitle">Upload CSV from Google Sheets or sync a published sheet</p>
+
+<mat-tab-group>
+  <mat-tab label="CSV upload">
+    <mat-card class="tab-card">
+      <h3>1. Use the QuickBox template</h3>
+      <p class="hint">
+        In Google Sheets: File → Download → Comma-separated values (.csv), or copy our template columns.
+      </p>
+      <p><code>{{ headerLine }}</code></p>
+      <button mat-stroked-button type="button" (click)="downloadTemplate()">Download CSV template</button>
+
+      <h3>2. Upload file</h3>
+      <input type="file" accept=".csv,text/csv" (change)="onCsvSelected($event)" />
+
+      @if (parseErrors().length) {
+        <div class="errors">
+          @for (err of parseErrors(); track err) {
+            <p>{{ err }}</p>
+          }
+        </div>
+      }
+
+      @if (preview().length) {
+        <h3>Preview ({{ preview().length }} rows)</h3>
+        <table mat-table [dataSource]="preview()" class="preview-table">
+          <ng-container matColumnDef="row">
+            <th mat-header-cell *matHeaderCellDef>#</th>
+            <td mat-cell *matCellDef="let r">{{ r.rowNumber }}</td>
+          </ng-container>
+          <ng-container matColumnDef="customer">
+            <th mat-header-cell *matHeaderCellDef>Customer</th>
+            <td mat-cell *matCellDef="let r">{{ r.customerName }}</td>
+          </ng-container>
+          <ng-container matColumnDef="phone">
+            <th mat-header-cell *matHeaderCellDef>Phone</th>
+            <td mat-cell *matCellDef="let r">{{ r.customerPhone }}</td>
+          </ng-container>
+          <ng-container matColumnDef="product">
+            <th mat-header-cell *matHeaderCellDef>Product</th>
+            <td mat-cell *matCellDef="let r">{{ r.productName }} × {{ r.quantity }}</td>
+          </ng-container>
+          <ng-container matColumnDef="cod">
+            <th mat-header-cell *matHeaderCellDef>COD</th>
+            <td mat-cell *matCellDef="let r">{{ r.codAmount }}</td>
+          </ng-container>
+          <tr mat-header-row *matHeaderRowDef="previewColumns"></tr>
+          <tr mat-row *matRowDef="let row; columns: previewColumns"></tr>
+        </table>
+        <button mat-flat-button color="primary" (click)="importCsv()">Import into QuickBox</button>
+      }
+    </mat-card>
+  </mat-tab>
+
+  <mat-tab label="Google Sheets">
+    <mat-card class="tab-card">
+      <h3>Option A — Sync published sheet (no code)</h3>
+      <ol class="steps">
+        <li>Use the same column headers as the CSV template.</li>
+        <li>In Google Sheets: File → Share → Publish to web → CSV.</li>
+        <li>
+          Paste your <strong>published CSV link</strong> below (links with <code>/d/e/2PACX-…/pub</code> go in
+          <strong>Published CSV URL</strong>, not Sheet ID).
+        </li>
+        <li>
+          Include a <strong>STATUS</strong> column (e.g. undispatched, delivered, cancelled) — orders import with
+          that status; re-sync updates status when the sheet changes.
+        </li>
+        <li>Click <strong>Apply link</strong>, then <strong>Save settings</strong>, then <strong>Sync now</strong>.</li>
+      </ol>
+
+      <form [formGroup]="sheetForm" class="sheet-form">
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Sheet URL (optional)</mat-label>
+          <input matInput formControlName="sheetUrl" placeholder="https://docs.google.com/spreadsheets/d/..." />
+        </mat-form-field>
+        <button mat-button type="button" (click)="applySheetUrl()">Apply link</button>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Sheet ID</mat-label>
+          <input matInput formControlName="sheetId" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Tab gid</mat-label>
+          <input matInput formControlName="gid" />
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Published CSV URL (optional)</mat-label>
+          <input matInput formControlName="publishedCsvUrl" />
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Webhook secret (API &amp; Apps Script)</mat-label>
+          <input matInput formControlName="webhookSecret" />
+        </mat-form-field>
+        <div class="btn-row">
+          <button mat-stroked-button type="button" (click)="generateSecret()">Generate secret</button>
+          <button mat-stroked-button type="button" (click)="copySecret()">Copy secret</button>
+        </div>
+
+        <mat-checkbox formControlName="sheetSyncEnabled" class="sync-checkbox">
+          Enable automatic sync every 15 minutes (requires deployed Firebase Functions)
+        </mat-checkbox>
+
+        @if (bulkApiEnabled) {
+          <p class="hint ok-hint">Bulk API connected — imports use Cloud Functions when a webhook secret is set.</p>
+        } @else {
+          <p class="hint">Demo mode: imports run in the browser. Set <code>useBulkApi: true</code> with Firebase emulators for server imports.</p>
+        }
+
+        <div class="btn-row">
+          <button mat-stroked-button type="button" (click)="saveSheetConfig()">Save settings</button>
+          <button mat-flat-button color="primary" type="button" [disabled]="syncing()" (click)="syncSheet()">
+            {{ syncing() ? 'Syncing...' : 'Sync now' }}
+          </button>
+        </div>
+      </form>
+
+      @if (lastSyncAt()) {
+        <p class="muted">Last sync: {{ lastSyncAt() | date: 'medium' }}</p>
+      }
+      @if (lastSyncError()) {
+        <p class="errors">Last sync error: {{ lastSyncError() }}</p>
+      }
+
+      <h3>Option B — Apps Script (automatic push)</h3>
+      <p class="hint">
+        Copy <code>docs/google-sheets/QuickBox-Order-Sync.gs</code> into Extensions → Apps Script.
+        Works when your Firebase API webhook is deployed.
+      </p>
+      <p class="hint">Webhook URL:</p>
+      <code class="webhook">{{ webhookUrl }}</code>
+      <div class="btn-row">
+        <button mat-stroked-button type="button" (click)="copyWebhook()">Copy webhook URL</button>
+      </div>
+    </mat-card>
+  </mat-tab>
+</mat-tab-group>
+
+@if (lastResult(); as r) {
+  <mat-card class="tab-card result-card">
+    <h3>Last import result</h3>
+    <p>
+      Imported: <strong>{{ r.imported }}</strong> · Updated (status):
+      <strong>{{ r.updated }}</strong> · Unchanged:
+      <strong>{{ r.skipped }}</strong> · Failed: <strong>{{ r.failed }}</strong>
+    </p>
+  </mat-card>
+}
+
+<p class="back-link"><a routerLink="/merchant/orders">← Back to orders</a></p>
