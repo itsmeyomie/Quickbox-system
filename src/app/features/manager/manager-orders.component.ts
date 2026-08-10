@@ -7,6 +7,7 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { DataService } from '../../core/services/data.service';
 import { Sale } from '../../core/models';
 import { StatusChipComponent } from '../../shared/status-chip.component';
+import { SaleProductsPipe } from '../../shared/sale-products.pipe';
 
 @Component({
   selector: 'qbc-manager-orders',
@@ -18,6 +19,7 @@ import { StatusChipComponent } from '../../shared/status-chip.component';
     MatSelectModule,
     MatSnackBarModule,
     StatusChipComponent,
+    SaleProductsPipe,
   ],
   templateUrl: './manager-orders.component.html',
 })

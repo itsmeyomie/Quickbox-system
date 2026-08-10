@@ -9,6 +9,7 @@ import { DataService } from '../../core/services/data.service';
 import { PrintService } from '../../core/services/print.service';
 import { SALE_STATUS_LABELS, Sale } from '../../core/models';
 import { StatusChipComponent } from '../../shared/status-chip.component';
+import { SaleProductsPipe } from '../../shared/sale-products.pipe';
 
 @Component({
   selector: 'qbc-merchant-orders',
@@ -21,6 +22,7 @@ import { StatusChipComponent } from '../../shared/status-chip.component';
     CurrencyPipe,
     DatePipe,
     StatusChipComponent,
+    SaleProductsPipe,
   ],
   templateUrl: './merchant-orders.component.html',
 })
@@ -31,7 +33,7 @@ export class MerchantOrdersComponent implements OnInit {
   private readonly snack = inject(MatSnackBar);
   readonly orders = signal<Sale[]>([]);
   readonly labels = SALE_STATUS_LABELS;
-  readonly columns = ['orderNumber', 'customer', 'status', 'cod', 'scheduled', 'actions'];
+  readonly columns = ['orderNumber', 'customer', 'phone', 'products', 'status', 'cod', 'scheduled', 'actions'];
 
   ngOnInit(): void {
     const merchantId = this.auth.user()?.merchantId;

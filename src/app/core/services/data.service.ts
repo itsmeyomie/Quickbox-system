@@ -10,6 +10,7 @@ import {
   MessageChannel,
   MessageRecord,
   MessageStatus,
+  MpesaPaymentRecord,
   CreatePortalUserInput,
   CreateVendorInput,
   DashboardStats,
@@ -22,6 +23,8 @@ import {
   Merchant,
   MerchantSheetIntegration,
   Portal,
+  Product,
+  ProductWarehouseStockLine,
   RemittanceBatch,
   Sale,
   SaleStatus,
@@ -32,19 +35,33 @@ import {
 } from '../models';
 import {
   portalForRole,
+  roleRequiresCustomerPhone,
   roleRequiresDriver,
   roleRequiresMerchant,
 } from '../utils/role-portal.util';
+import { QueryCacheService } from './query-cache.service';
+import { normalizePhone } from '../utils/phone.util';
 
 @Injectable({ providedIn: 'root' })
 export class DataService {
   private readonly store: IDataStore =
     inject(DATA_STORE, { optional: true }) ?? inject(MemoryDataStoreService);
   private readonly memoryDb = inject(MemoryDbService, { optional: true });
+  private readonly queryCache = inject(QueryCacheService);
 
   /** In-memory DB helpers (testing / settings). */
   get memory(): IMemoryDataStore | null {
     return 'getMemoryStats' in this.store ? (this.store as IMemoryDataStore) : null;
+  }
+
+  getClientCacheStats(): {
+    queryCache: { listEntries: number; saleEntries: number };
+    saleIndex: { indexedSales: number } | null;
+  } {
+    return {
+      queryCache: this.queryCache.stats(),
+      saleIndex: this.memoryDb?.getSaleIndexStats() ?? null,
+    };
   }
 
   getDashboardStats(): DashboardStats {
@@ -62,34 +79,92 @@ export class DataService {
     driverId?: string;
     search?: string;
   }): Sale[] {
-    let list = this.store.getSales();
-    if (filters?.status) {
-      list = list.filter((s) => s.status === filters.status);
+    const cacheKey = this.queryCache.saleListKey(filters);
+    const cached = this.queryCache.getSaleList(cacheKey);
+    if (cached) return cached;
+
+    let list: Sale[];
+    if (this.memoryDb) {
+      list = this.memoryDb.getSales(filters);
+    } else {
+      list = this.store.getSales();
+      if (filters?.status) list = list.filter((s) => s.status === filters.status);
+      if (filters?.merchantId) list = list.filter((s) => s.merchantId === filters.merchantId);
+      if (filters?.driverId) list = list.filter((s) => s.assignedDriverId === filters.driverId);
+      if (filters?.search) {
+        const q = filters.search.toLowerCase();
+        list = list.filter(
+          (s) =>
+            s.orderNumber.toLowerCase().includes(q) ||
+            s.customerName.toLowerCase().includes(q) ||
+            s.customerPhone.includes(q) ||
+            (s.merchantName?.toLowerCase().includes(q) ?? false) ||
+            s.lineItems.some(
+              (i) => i.name.toLowerCase().includes(q) || (i.sku?.toLowerCase().includes(q) ?? false)
+            )
+        );
+      }
     }
-    if (filters?.merchantId) {
-      list = list.filter((s) => s.merchantId === filters.merchantId);
-    }
-    if (filters?.driverId) {
-      list = list.filter((s) => s.assignedDriverId === filters.driverId);
-    }
-    if (filters?.search) {
-      const q = filters.search.toLowerCase();
-      list = list.filter(
-        (s) =>
-          s.orderNumber.toLowerCase().includes(q) ||
-          s.customerName.toLowerCase().includes(q) ||
-          s.customerPhone.includes(q)
-      );
-    }
+    this.queryCache.setSaleList(cacheKey, list);
     return list;
   }
 
   getSale(id: string): Sale | undefined {
-    return this.store.getSale(id);
+    const cached = this.queryCache.getSale(id);
+    if (cached) return cached;
+    const sale = this.store.getSale(id);
+    if (sale) this.queryCache.setSale(sale);
+    return sale;
+  }
+
+  private bustSaleCache(): void {
+    this.queryCache.invalidateSales();
+  }
+
+  private persistSale(sale: Sale): Sale {
+    const saved = this.store.saveSale(sale);
+    this.bustSaleCache();
+    return saved;
   }
 
   getSaleByToken(token: string): Sale | undefined {
     return this.store.getSaleByToken(token);
+  }
+
+  /** Orders where customer phone matches (E.164 normalized). */
+  findSalesForCustomerPhone(phone: string): Sale[] {
+    const target = normalizePhone(phone);
+    if (!target) return [];
+    return this.getSales().filter((s) => normalizePhone(s.customerPhone) === target);
+  }
+
+  /** Remaining COD to collect after M-Pesa partials. */
+  codBalanceDue(sale: Sale): number {
+    const paid = sale.codPaidAmount ?? 0;
+    return Math.max(0, Math.round((sale.codAmount - paid) * 100) / 100);
+  }
+
+  /** Append payment record and optionally increase codPaidAmount (STK success / demo). */
+  recordMpesaPaymentAttempt(
+    saleId: string,
+    partial: Omit<MpesaPaymentRecord, 'id' | 'createdAt'>
+  ): Sale | null {
+    const sale = this.store.getSale(saleId);
+    if (!sale) return null;
+    const now = new Date().toISOString();
+    const id = `mpesa-${crypto.randomUUID().slice(0, 10)}`;
+    const record: MpesaPaymentRecord = { ...partial, id, createdAt: now };
+    const payments = [...(sale.mpesaPayments ?? []), record];
+    let codPaidAmount = sale.codPaidAmount ?? 0;
+    if (partial.status === 'completed' || partial.status === 'demo') {
+      codPaidAmount = Math.min(sale.codAmount, codPaidAmount + partial.amount);
+    }
+    return this.persistSale({
+      ...sale,
+      mpesaPayments: payments,
+      codPaidAmount,
+      updatedAt: now,
+    });
   }
 
   createSale(input: {
@@ -109,7 +184,11 @@ export class DataService {
   }): Sale {
     const merchant = this.store.getMerchant(input.merchantId);
     const now = new Date().toISOString();
-    const subtotal = input.lineItems.reduce((s, i) => s + i.quantity * i.unitPrice, 0);
+    const lineItems = input.lineItems.map((item) => ({ ...item, name: item.name.trim() }));
+    if (lineItems.some((item) => !item.name)) {
+      throw new Error('Product name is required');
+    }
+    const subtotal = lineItems.reduce((s, i) => s + i.quantity * i.unitPrice, 0);
     const id = `sale-${crypto.randomUUID().slice(0, 8)}`;
     const status = input.status ?? 'pending';
     const sale: Sale = {
@@ -119,9 +198,9 @@ export class DataService {
       merchantId: input.merchantId,
       merchantName: merchant?.name,
       customerName: input.customerName,
-      customerPhone: input.customerPhone,
+      customerPhone: normalizePhone(input.customerPhone),
       deliveryAddress: input.deliveryAddress,
-      lineItems: input.lineItems,
+      lineItems,
       status,
       statusHistory: [{ status: 'pending', at: now, by: 'user' }],
       codAmount: input.codAmount,
@@ -141,7 +220,7 @@ export class DataService {
     if (status !== 'pending') {
       sale.statusHistory.push({ status, at: now, by: 'user' });
     }
-    return this.store.saveSale(sale);
+    return this.persistSale(sale);
   }
 
   /** Apply status from sheet/CSV import without workflow transition rules. */
@@ -155,7 +234,7 @@ export class DataService {
       { status, at: now, by: 'import', note: note ?? 'Updated from sheet sync' },
     ];
     sale.updatedAt = now;
-    return this.store.saveSale(sale);
+    return this.persistSale(sale);
   }
 
   updateSaleStatus(saleId: string, status: SaleStatus, note?: string): Sale | null {
@@ -170,7 +249,7 @@ export class DataService {
     sale.status = status;
     sale.statusHistory = [...sale.statusHistory, change];
     sale.updatedAt = now;
-    return this.store.saveSale(sale);
+    return this.persistSale(sale);
   }
 
   assignDriver(saleId: string, driverId: string): Sale | null {
@@ -180,7 +259,7 @@ export class DataService {
     sale.assignedDriverId = driverId;
     sale.assignedDriverName = driver.name;
     sale.updatedAt = new Date().toISOString();
-    return this.store.saveSale(sale);
+    return this.persistSale(sale);
   }
 
   markWaybillPrinted(saleId: string): void {
@@ -188,7 +267,7 @@ export class DataService {
     if (sale) {
       sale.waybillPrinted = true;
       sale.updatedAt = new Date().toISOString();
-      this.store.saveSale(sale);
+      this.persistSale(sale);
     }
   }
 
@@ -281,6 +360,9 @@ export class DataService {
     if (roleRequiresDriver(input.role) && !input.driverId) {
       throw new Error('Select a driver for this role');
     }
+    if (roleRequiresCustomerPhone(input.role) && !input.customerPhone?.trim()) {
+      throw new Error('Customer phone is required for customer accounts');
+    }
     if (input.password.length < 6) {
       throw new Error('Password must be at least 6 characters');
     }
@@ -292,6 +374,7 @@ export class DataService {
       portal,
       merchantId: input.merchantId,
       driverId: input.driverId,
+      customerPhone: input.customerPhone?.trim(),
     });
   }
 
@@ -362,7 +445,7 @@ export class DataService {
           });
         }
         sale.updatedAt = new Date().toISOString();
-        this.store.saveSale(sale);
+        this.persistSale(sale);
       }
     }
     return dispatch;
@@ -389,7 +472,7 @@ export class DataService {
           sale.assignedDriverId = dispatch.driverId;
           sale.assignedDriverName = dispatch.driverName;
           sale.updatedAt = new Date().toISOString();
-          this.store.saveSale(sale);
+          this.persistSale(sale);
         }
       }
     }
@@ -422,7 +505,7 @@ export class DataService {
         });
       }
       sale.updatedAt = new Date().toISOString();
-      this.store.saveSale(sale);
+      this.persistSale(sale);
       count++;
     }
     return count;
@@ -619,7 +702,7 @@ export class DataService {
       if (!sale) continue;
       sale.scheduledDate = date;
       sale.updatedAt = new Date().toISOString();
-      this.store.saveSale(sale);
+      this.persistSale(sale);
       count++;
     }
     return count;
@@ -767,6 +850,19 @@ export class DataService {
   getProducts() {
     return this.store.getProducts();
   }
+
+  /** Active catalog items with a list price and warehouse availability (for public shop). */
+  getShopCatalog(): { product: Product; available: number; unitPrice: number }[] {
+    return this.getProducts()
+      .filter((p) => p.active && (p.unitPrice ?? 0) > 0)
+      .map((p) => ({
+        product: p,
+        available: Math.max(0, this.getTotalStockByProduct(p.id) - this.getTotalReservedByProduct(p.id)),
+        unitPrice: p.unitPrice ?? 0,
+      }))
+      .sort((a, b) => a.product.name.localeCompare(b.product.name));
+  }
+
   getStockMovements() {
     return this.store.getStockMovements();
   }
@@ -778,6 +874,61 @@ export class DataService {
       .getBinInventory()
       .filter((i) => i.productId === productId)
       .reduce((s, i) => s + i.quantity, 0);
+  }
+
+  getTotalReservedByProduct(productId: string): number {
+    return this.store
+      .getBinInventory()
+      .filter((i) => i.productId === productId)
+      .reduce((s, i) => s + i.reserved, 0);
+  }
+
+  /** Flat list: every product × bin × quantity across all warehouses. */
+  getProductWarehouseStockLines(): ProductWarehouseStockLine[] {
+    const products = this.getProducts();
+    const lines: ProductWarehouseStockLine[] = [];
+    for (const inv of this.store.getBinInventory()) {
+      const p = products.find((x) => x.id === inv.productId);
+      if (!p) continue;
+      const loc = this.resolveBinLocation(inv.binId);
+      lines.push({
+        productId: p.id,
+        sku: p.sku,
+        productName: p.name,
+        merchantName: p.merchantName,
+        warehouseId: loc.warehouseId,
+        warehouseName: loc.warehouseName,
+        binCode: loc.binCode,
+        quantity: inv.quantity,
+        reserved: inv.reserved,
+      });
+    }
+    return lines.sort((a, b) => {
+      const byName = a.productName.localeCompare(b.productName);
+      if (byName !== 0) return byName;
+      const byWh = a.warehouseName.localeCompare(b.warehouseName);
+      if (byWh !== 0) return byWh;
+      return a.binCode.localeCompare(b.binCode);
+    });
+  }
+
+  private resolveBinLocation(binId: string): {
+    warehouseId: string;
+    warehouseName: string;
+    binCode: string;
+  } {
+    for (const wh of this.getWarehouses()) {
+      for (const row of this.store.getWarehouseRows(wh.id)) {
+        for (const sec of this.store.getWarehouseSections(row.id)) {
+          for (const bin of this.store.getWarehouseBins(sec.id)) {
+            if (bin.id === binId) {
+              return { warehouseId: wh.id, warehouseName: wh.name, binCode: bin.code };
+            }
+          }
+        }
+      }
+    }
+    return { warehouseId: 'unknown', warehouseName: 'Unknown warehouse', binCode: binId };
   }
 
   // ——— Integrations ———

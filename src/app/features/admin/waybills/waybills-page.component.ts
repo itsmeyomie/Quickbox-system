@@ -13,6 +13,7 @@ import { DataService } from '../../../core/services/data.service';
 import { PrintService } from '../../../core/services/print.service';
 import { Sale } from '../../../core/models';
 import { PageHeaderComponent } from '../../../shared/page-header.component';
+import { SaleProductsPipe } from '../../../shared/sale-products.pipe';
 
 @Component({
   selector: 'qbc-waybills-page',
@@ -28,6 +29,7 @@ import { PageHeaderComponent } from '../../../shared/page-header.component';
     RouterLink,
     CurrencyPipe,
     MatSnackBarModule,
+    SaleProductsPipe,
   ],
   templateUrl: './waybills-page.component.html',
   styleUrl: './waybills-page.component.scss',
@@ -41,7 +43,17 @@ export class WaybillsPageComponent implements OnInit {
   readonly rows = signal<Sale[]>([]);
   selection = new SelectionModel<Sale>(true, []);
 
-  readonly displayedColumns = ['select', 'orderNumber', 'customer', 'merchant', 'printed', 'cod', 'actions'];
+  readonly displayedColumns = [
+    'select',
+    'orderNumber',
+    'customer',
+    'phone',
+    'products',
+    'merchant',
+    'printed',
+    'cod',
+    'actions',
+  ];
 
   ngOnInit(): void {
     this.refresh();

@@ -23,6 +23,7 @@ export class SettingsPageComponent implements OnInit {
   readonly demoMode = environment.useDemoMode;
   readonly backendInfo = signal(this.data.getDataBackendInfo());
   readonly memoryStats = signal<MemoryDbStats | null>(null);
+  readonly clientCache = signal(this.data.getClientCacheStats());
 
   ngOnInit(): void {
     this.refreshStats();
@@ -31,6 +32,7 @@ export class SettingsPageComponent implements OnInit {
   refreshStats(): void {
     this.backendInfo.set(this.data.getDataBackendInfo());
     this.memoryStats.set(this.data.memory?.getMemoryStats() ?? null);
+    this.clientCache.set(this.data.getClientCacheStats());
   }
 
   reset(): void {

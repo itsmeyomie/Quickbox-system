@@ -23,6 +23,18 @@
   <p class="muted">Production build uses <code>environment.ts</code> (Firebase when connected).</p>
 </div>
 
+@if (clientCache(); as cache) {
+  <div class="table-card settings-block">
+    <h3>Query cache (B-tree + LRU)</h3>
+    <p>
+      Indexed sales: <strong>{{ cache.saleIndex?.indexedSales ?? 0 }}</strong> · LRU list entries:
+      <strong>{{ cache.queryCache.listEntries }}</strong> · Sale detail cache:
+      <strong>{{ cache.queryCache.saleEntries }}</strong>
+    </p>
+    <p class="muted">Order lists use B-tree indexes; repeated filters are served from LRU (~30s TTL).</p>
+  </div>
+}
+
 @if (memoryStats(); as stats) {
   <div class="table-card settings-block">
     <h3>In-memory database</h3>

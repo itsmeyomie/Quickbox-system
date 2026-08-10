@@ -1,5 +1,5 @@
-import { Component, Input, signal } from '@angular/core';
-import { BRAND } from '../core/brand.constants';
+import { Component, Input, computed, signal } from '@angular/core';
+import { BRAND, BrandLogoVariant, brandLogoSrc } from '../core/brand.constants';
 
 @Component({
   selector: 'qbc-brand-logo',
@@ -7,7 +7,7 @@ import { BRAND } from '../core/brand.constants';
   template: `
     @if (!failed()) {
       <img
-        [src]="brand.logoUrl"
+        [src]="src()"
         [alt]="brand.logoAlt"
         class="brand-logo-img"
         [style.width.px]="width"
@@ -32,7 +32,9 @@ import { BRAND } from '../core/brand.constants';
       }
       .brand-logo-img {
         object-fit: contain;
+        object-position: left center;
         display: block;
+        background: transparent;
       }
       .brand-logo-fallback {
         display: inline-flex;
@@ -53,6 +55,10 @@ export class BrandLogoComponent {
   @Input() width = 42;
   @Input() height = 42;
   @Input() fallbackFontSize = 18;
+  /** `light` = full logo on white; `dark` = full logo on primary/navy; `icon` = compact mark. */
+  @Input() variant: BrandLogoVariant = 'light';
 
   readonly failed = signal(false);
+
+  readonly src = computed(() => brandLogoSrc(this.variant));
 }

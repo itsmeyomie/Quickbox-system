@@ -10,6 +10,7 @@
       <span class="cod">{{ o.codAmount | currency:'KES':'symbol-narrow':'1.0-0' }} COD</span>
     </div>
     <p class="customer">{{ o.customerName }} · {{ o.customerPhone }}</p>
+    <p class="products">{{ o | saleProducts }}</p>
     <p class="address">{{ o.deliveryAddress.line1 }}, {{ o.deliveryAddress.city }}</p>
     <qbc-contact-actions
       [phone]="o.customerPhone"

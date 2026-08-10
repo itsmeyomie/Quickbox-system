@@ -8,6 +8,7 @@ import { DataService } from '../../core/services/data.service';
 import { PrintService } from '../../core/services/print.service';
 import { Sale } from '../../core/models';
 import { PageHeaderComponent } from '../../shared/page-header.component';
+import { SaleProductsPipe } from '../../shared/sale-products.pipe';
 
 @Component({
   selector: 'qbc-merchant-waybills',
@@ -18,6 +19,7 @@ import { PageHeaderComponent } from '../../shared/page-header.component';
     MatCheckboxModule,
     MatSnackBarModule,
     PageHeaderComponent,
+    SaleProductsPipe,
   ],
   templateUrl: './merchant-waybills.component.html',
   styleUrl: './merchant-waybills.component.scss',
@@ -29,7 +31,7 @@ export class MerchantWaybillsComponent implements OnInit {
   private readonly snack = inject(MatSnackBar);
   readonly orders = signal<Sale[]>([]);
   readonly selected = signal<Set<string>>(new Set());
-  readonly columns = ['select', 'orderNumber', 'customer', 'printed'];
+  readonly columns = ['select', 'orderNumber', 'customer', 'phone', 'products', 'printed'];
 
   ngOnInit(): void {
     const merchantId = this.auth.user()?.merchantId;

@@ -1,0 +1,12 @@
+# Local Redis for QuickBox API cache (optional — API falls back to in-memory LRU)
+services:
+  redis:
+    image: redis:7-alpine
+    ports:
+      - '6379:6379'
+    command: redis-server --maxmemory 256mb --maxmemory-policy allkeys-lru
+    volumes:
+      - qbc_redis_data:/data
+
+volumes:
+  qbc_redis_data:

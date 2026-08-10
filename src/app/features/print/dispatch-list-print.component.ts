@@ -5,11 +5,14 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { Dispatch, Sale, SALE_STATUS_LABELS } from '../../core/models';
 import { PrintService } from '../../core/services/print.service';
+import { BRAND } from '../../core/brand.constants';
+import { saleProductsSummary } from '../../core/utils/sale-display.util';
+import { BrandLogoComponent } from '../../shared/brand-logo.component';
 
 @Component({
   selector: 'qbc-dispatch-list-print',
   standalone: true,
-  imports: [MatButtonModule, MatSnackBarModule, CurrencyPipe, DatePipe, UpperCasePipe],
+  imports: [MatButtonModule, MatSnackBarModule, CurrencyPipe, DatePipe, UpperCasePipe, BrandLogoComponent],
   templateUrl: './dispatch-list-print.component.html',
   styleUrl: './print-documents.scss',
 })
@@ -21,6 +24,7 @@ export class DispatchListPrintComponent implements OnInit, AfterViewInit {
   readonly dispatch = signal<Dispatch | null>(null);
   readonly sales = signal<Sale[]>([]);
   readonly labels = SALE_STATUS_LABELS;
+  readonly brand = BRAND;
   readonly autoPrint = signal(false);
 
   readonly totalCod = computed(() =>
@@ -49,6 +53,10 @@ export class DispatchListPrintComponent implements OnInit, AfterViewInit {
 
   close(): void {
     window.close();
+  }
+
+  saleProducts(sale: Sale): string {
+    return saleProductsSummary(sale.lineItems);
   }
 
   printWaybills(): void {

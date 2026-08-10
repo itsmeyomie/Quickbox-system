@@ -9,6 +9,8 @@
       <p class="order-num">{{ s.orderNumber }}</p>
       <qbc-status-chip [status]="s.status" />
       <p><strong>{{ s.customerName }}</strong></p>
+      <p>{{ s.customerPhone }}</p>
+      <p><strong>Product:</strong> {{ s | saleProducts }}</p>
       <p>{{ s.deliveryAddress.line1 }}, {{ s.deliveryAddress.city }}</p>
       @if (s.assignedDriverName) {
         <p>Driver: {{ s.assignedDriverName }}</p>
@@ -20,6 +22,9 @@
           <li>{{ labels[h.status] }} — {{ h.at | date:'short' }}</li>
         }
       </ul>
+      @if (stkEnabled && codDue() > 0) {
+        <qbc-mpesa-stk-panel [saleId]="s.id" [maxAmount]="codDue()" />
+      }
     </div>
   } @else {
     <div class="track-card"><p>Tracking number not found.</p></div>

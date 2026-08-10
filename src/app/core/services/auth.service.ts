@@ -19,7 +19,7 @@ export class AuthService {
 
   private restoreSession(): void {
     try {
-      const raw = sessionStorage.getItem(SESSION_KEY);
+      const raw = sessionStorage.getItem(SESSION_KEY) ?? localStorage.getItem(SESSION_KEY);
       if (raw) {
         this.user.set(JSON.parse(raw) as UserProfile);
       }
@@ -28,8 +28,13 @@ export class AuthService {
     }
   }
 
+  /** Demo auth when `useDemoMode` or in-memory backend (no Firebase Auth wired yet). */
+  private useDemoAuth(): boolean {
+    return environment.useDemoMode || environment.dataBackend === 'memory';
+  }
+
   async login(email: string, password: string, portal: Portal): Promise<boolean> {
-    if (environment.useDemoMode) {
+    if (this.useDemoAuth()) {
       const dynamic = this.data.authenticatePortalUser(email, password, portal);
       if (dynamic) {
         this.setSession(dynamic);
@@ -49,14 +54,20 @@ export class AuthService {
   }
 
   private setSession(profile: UserProfile): void {
-    sessionStorage.setItem(SESSION_KEY, JSON.stringify(profile));
+    const raw = JSON.stringify(profile);
+    sessionStorage.setItem(SESSION_KEY, raw);
+    localStorage.setItem(SESSION_KEY, raw);
     this.user.set(profile);
   }
 
   logout(): void {
+    const portal = this.user()?.portal;
     sessionStorage.removeItem(SESSION_KEY);
+    localStorage.removeItem(SESSION_KEY);
     this.user.set(null);
-    void this.router.navigate(['/login']);
+    void this.router.navigate(['/login'], {
+      queryParams: portal ? { portal } : {},
+    });
   }
 
   getPortalHome(portal: Portal): string {
@@ -69,6 +80,8 @@ export class AuthService {
         return '/driver/inbox';
       case 'manager':
         return '/manager/orders';
+      case 'customer':
+        return '/customer/orders';
     }
   }
 

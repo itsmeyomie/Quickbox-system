@@ -180,6 +180,43 @@
   color: var(--qbc-primary-dark);
 }
 
+.payment-details {
+  margin-bottom: 8px;
+  padding: 6px 8px;
+  border: 1px solid #e2e8f0;
+  border-radius: 4px;
+  background: #f8fafc;
+}
+
+.payment-details h2 {
+  margin: 0 0 4px;
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #6b7280;
+}
+
+.payment-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 10px;
+  margin-top: 2px;
+}
+
+.payment-row .label {
+  color: #6b7280;
+  font-size: 9px;
+  text-transform: uppercase;
+}
+
+.payment-value {
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+}
+
 .items-line,
 .notes {
   margin: 4px 0;
@@ -321,6 +358,7 @@
     margin: 0;
     border-radius: 0;
     box-shadow: none;
+    page: waybill;
 
     .brand-logo-waybill {
       -webkit-print-color-adjust: exact;
@@ -331,10 +369,16 @@
   .dispatch-page {
     max-width: none;
     padding: 0;
+    page: dispatch;
   }
 
-  @page {
-    size: auto;
+  @page waybill {
+    size: 4in 6in;
+    margin: 0;
+  }
+
+  @page dispatch {
+    size: A4 portrait;
     margin: 10mm;
   }
 }

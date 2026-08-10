@@ -36,6 +36,8 @@ export interface Product {
   merchantName?: string;
   sku: string;
   name: string;
+  /** Unit selling price for web shop / catalog (optional). */
+  unitPrice?: number;
   active: boolean;
   createdAt: string;
 }
@@ -79,4 +81,17 @@ export interface ReceiveLog {
   status: 'draft' | 'completed';
   lineItems: ReceiveLogLine[];
   createdAt: string;
+}
+
+/** One bin-level stock line (for admin “all products × quantity” views). */
+export interface ProductWarehouseStockLine {
+  productId: string;
+  sku: string;
+  productName: string;
+  merchantName?: string;
+  warehouseId: string;
+  warehouseName: string;
+  binCode: string;
+  quantity: number;
+  reserved: number;
 }

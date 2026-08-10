@@ -8,6 +8,7 @@ import { Sale } from '../../core/models';
 import { PrintService } from '../../core/services/print.service';
 import { BRAND } from '../../core/brand.constants';
 import { barcodeSvg, qrCodeImageUrl, trackingUrl as buildTrackingUrl } from '../../core/utils/print.util';
+import { saleProductsSummary } from '../../core/utils/sale-display.util';
 
 @Component({
   selector: 'qbc-waybill-print',
@@ -25,7 +26,7 @@ export class WaybillPrintComponent implements OnInit, AfterViewInit {
   readonly sales = signal<Sale[]>([]);
   readonly autoPrint = signal(false);
   readonly brand = BRAND;
-  readonly logoUrl = BRAND.logoUrl;
+  readonly logoUrl = BRAND.logoIconUrl;
 
   ngOnInit(): void {
     const ids = (this.route.snapshot.queryParamMap.get('ids') ?? '')
@@ -55,7 +56,7 @@ export class WaybillPrintComponent implements OnInit, AfterViewInit {
   }
 
   itemsSummary(sale: Sale): string {
-    return sale.lineItems.map((i) => `${i.name} ×${i.quantity}`).join(', ');
+    return saleProductsSummary(sale.lineItems);
   }
 
   doPrint(): void {

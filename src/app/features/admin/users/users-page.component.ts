@@ -14,6 +14,7 @@ import { PageHeaderComponent } from '../../../shared/page-header.component';
 import {
   ADMIN_CREATABLE_ROLES,
   portalForRole,
+  roleRequiresCustomerPhone,
   roleRequiresDriver,
   roleRequiresMerchant,
 } from '../../../core/utils/role-portal.util';
@@ -56,11 +57,13 @@ export class UsersPageComponent implements OnInit {
     role: ['operations_manager' as UserRole, Validators.required],
     merchantId: [''],
     driverId: [''],
+    customerPhone: [''],
   });
 
   readonly selectedRole = computed(() => this.form.controls.role.value);
   readonly needsMerchant = computed(() => roleRequiresMerchant(this.selectedRole()));
   readonly needsDriver = computed(() => roleRequiresDriver(this.selectedRole()));
+  readonly needsCustomerPhone = computed(() => roleRequiresCustomerPhone(this.selectedRole()));
   readonly portalHint = computed(() => portalForRole(this.selectedRole()));
 
   ngOnInit(): void {
@@ -87,6 +90,7 @@ export class UsersPageComponent implements OnInit {
         role: v.role,
         merchantId: v.merchantId || undefined,
         driverId: v.driverId || undefined,
+        customerPhone: v.customerPhone || undefined,
       });
       this.form.reset({
         displayName: '',
@@ -95,6 +99,7 @@ export class UsersPageComponent implements OnInit {
         role: 'operations_manager',
         merchantId: '',
         driverId: '',
+        customerPhone: '',
       });
       this.refresh();
       this.snack.open(`User ${v.email} created — they can sign in on the ${portalForRole(v.role)} portal`, 'OK', {

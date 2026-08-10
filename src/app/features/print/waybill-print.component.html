@@ -65,6 +65,18 @@
         </div>
       </div>
 
+      <section class="payment-details">
+        <h2>Payment details</h2>
+        <div class="payment-row">
+          <span class="label">Paybill</span>
+          <span class="payment-value">{{ brand.mpesaPaybill }}</span>
+        </div>
+        <div class="payment-row">
+          <span class="label">Account</span>
+          <span class="payment-value">{{ brand.mpesaAccount }}</span>
+        </div>
+      </section>
+
       <p class="items-line"><strong>Items:</strong> {{ itemsSummary(sale) }}</p>
       @if (sale.notes) {
         <p class="notes"><strong>Notes:</strong> {{ sale.notes }}</p>

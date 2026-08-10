@@ -7,9 +7,24 @@ export type UserRole =
   | 'merchant_admin'
   | 'merchant_staff'
   | 'driver'
-  | 'field_manager';
+  | 'field_manager'
+  | 'customer';
 
-export type Portal = 'admin' | 'merchant' | 'driver' | 'manager';
+export type Portal = 'admin' | 'merchant' | 'driver' | 'manager' | 'customer';
+
+/** Record of an STK push (stored on the sale after API/callback). */
+export interface MpesaPaymentRecord {
+  id: string;
+  type: 'mpesa_stk';
+  amount: number;
+  phone: string;
+  status: 'pending' | 'completed' | 'failed' | 'demo';
+  checkoutRequestId?: string;
+  merchantRequestId?: string;
+  resultCode?: string;
+  resultDesc?: string;
+  createdAt: string;
+}
 
 export interface UserProfile {
   id: string;
@@ -19,6 +34,8 @@ export interface UserProfile {
   orgId: string;
   merchantId?: string;
   driverId?: string;
+  /** E.164 — orders with this phone on the sale are shown in the customer portal. */
+  customerPhone?: string;
   ouId?: string;
   portal: Portal;
   active: boolean;
@@ -89,10 +106,14 @@ export interface Sale {
   notes?: string;
   trackingToken: string;
   waybillPrinted: boolean;
-  source: 'manual' | 'merchant' | 'api' | 'csv' | 'google_sheet';
+  source: 'manual' | 'merchant' | 'api' | 'csv' | 'google_sheet' | 'webshop';
   externalRef?: string;
   createdAt: string;
   updatedAt: string;
+  /** Amount of COD already collected (e.g. via M-Pesa STK). */
+  codPaidAmount?: number;
+  /** M-Pesa STK attempts / confirmations (append-only for audit). */
+  mpesaPayments?: MpesaPaymentRecord[];
 }
 
 export interface MerchantSheetIntegration {
@@ -255,6 +276,7 @@ export interface SystemUser {
   portal?: Portal;
   merchantId?: string;
   driverId?: string;
+  customerPhone?: string;
 }
 
 /** Admin → Users: create a portal login */
@@ -265,6 +287,8 @@ export interface CreatePortalUserInput {
   role: UserRole;
   merchantId?: string;
   driverId?: string;
+  /** Required when role is `customer` — must match the phone on deliveries. */
+  customerPhone?: string;
 }
 
 /** Admin → Merchants: create vendor + optional portal login */

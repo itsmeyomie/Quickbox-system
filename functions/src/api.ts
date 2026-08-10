@@ -7,19 +7,72 @@ import {
   resolveMerchant,
   syncMerchantSheet,
   verifyWebhookSecret,
-} from './bulk/firestore-import';
+} from './bulk/memory-import';
 import { BulkOrderRow } from './bulk/types';
+import { cacheMemoryStats } from './cache/cache-layer';
+import { isRedisEnabled, redisPing } from './cache/redis-client';
+import { ensureBootstrap, getSale, listSales, memoryStoreStats } from './store/memory-store';
+import { mountMpesaRoutes, mpesaOAuthSmoke } from './mpesa/mpesa-routes';
 
 export function createApiApp(): express.Express {
   const app = express();
   app.use(express.json({ limit: '2mb' }));
+  mountMpesaRoutes(app);
 
-  app.get('/health', (_req, res) => {
-    res.json({ ok: true, service: 'quickbox-api' });
+  app.get('/health', async (_req, res) => {
+    ensureBootstrap();
+    res.json({
+      ok: true,
+      service: 'quickbox-api',
+      dataBackend: 'memory',
+      redis: isRedisEnabled() ? await redisPing() : false,
+      store: memoryStoreStats(),
+      cache: cacheMemoryStats(),
+      mpesa: { darajaConfigured: await mpesaOAuthSmoke() },
+    });
+  });
+
+  app.get('/v1/cache/stats', async (_req, res) => {
+    res.json({
+      redis: { enabled: isRedisEnabled(), connected: await redisPing() },
+      memory: cacheMemoryStats(),
+      store: memoryStoreStats(),
+    });
+  });
+
+  app.get('/v1/orgs/:orgId/sales', async (req, res) => {
+    try {
+      ensureBootstrap();
+      const orgId = req.params.orgId;
+      const sales = await listSales(orgId, {
+        status: typeof req.query['status'] === 'string' ? req.query['status'] : undefined,
+        merchantId: typeof req.query['merchantId'] === 'string' ? req.query['merchantId'] : undefined,
+        driverId: typeof req.query['driverId'] === 'string' ? req.query['driverId'] : undefined,
+        search: typeof req.query['search'] === 'string' ? req.query['search'] : undefined,
+      });
+      res.json({ sales, count: sales.length });
+    } catch (e) {
+      res.status(500).json({ error: (e as Error).message });
+    }
+  });
+
+  app.get('/v1/orgs/:orgId/sales/:saleId', async (req, res) => {
+    try {
+      ensureBootstrap();
+      const sale = await getSale(req.params.orgId, req.params.saleId);
+      if (!sale) {
+        res.status(404).json({ error: 'Sale not found' });
+        return;
+      }
+      res.json(sale);
+    } catch (e) {
+      res.status(500).json({ error: (e as Error).message });
+    }
   });
 
   app.post('/v1/merchants/:merchantId/orders/bulk', async (req, res) => {
     try {
+      ensureBootstrap();
       const merchantId = req.params.merchantId;
       const orgIdQuery = typeof req.query['orgId'] === 'string' ? req.query['orgId'] : undefined;
       const located = orgIdQuery
@@ -60,9 +113,9 @@ export function createApiApp(): express.Express {
     }
   });
 
-  /** Manual / cron trigger for one merchant (same secret as bulk). */
   app.post('/v1/merchants/:merchantId/sheets/sync', async (req, res) => {
     try {
+      ensureBootstrap();
       const merchantId = req.params.merchantId;
       const orgIdQuery = typeof req.query['orgId'] === 'string' ? req.query['orgId'] : undefined;
       const located = orgIdQuery
@@ -89,7 +142,6 @@ export function createApiApp(): express.Express {
     }
   });
 
-  /** CORS preflight for browser (optional manual sync via API). */
   app.options('*', (_req, res) => {
     res.set('Access-Control-Allow-Origin', '*');
     res.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');

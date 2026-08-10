@@ -2,8 +2,10 @@
 <p class="page-subtitle">Assign drivers to unassigned orders</p>
 @for (o of unassigned(); track o.id) {
   <div class="assign-row">
-    <div>
+    <div class="assign-info">
       <strong>{{ o.orderNumber }}</strong> — {{ o.customerName }}
+      <span class="meta">{{ o.customerPhone }}</span>
+      <span class="meta products">{{ o | saleProducts }}</span>
       <qbc-status-chip [status]="o.status" />
     </div>
     <mat-form-field appearance="outline">

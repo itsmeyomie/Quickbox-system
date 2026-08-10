@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { environment } from '../../../environments/environment';
+import { normalizePhone } from '../utils/phone.util';
 import {
   computeDashboardStats,
   DEMO_CALLS,
@@ -59,6 +60,7 @@ import {
   WebhookSubscription,
 } from '../models';
 import { MemoryDatabaseSnapshot, MemoryDbStats } from './memory-db.schema';
+import { SaleMemoryIndex, SaleQueryFilters } from './structures/sale-memory-index';
 
 type PersistMode = 'none' | 'session' | 'local';
 
@@ -95,9 +97,14 @@ interface MemoryState {
 @Injectable({ providedIn: 'root' })
 export class MemoryDbService {
   private state: MemoryState = this.createEmptyState();
+  private readonly saleIndex = new SaleMemoryIndex();
 
   constructor() {
     this.bootstrap();
+  }
+
+  getSaleIndexStats(): { indexedSales: number } {
+    return { indexedSales: this.saleIndex.indexedSaleCount };
   }
 
   private get persistMode(): PersistMode {
@@ -153,12 +160,13 @@ export class MemoryDbService {
 
   /** Backfill warehouse/integration demo data when loading older session snapshots. */
   private ensureExtendedSeed(): void {
-    if (this.state.warehouses.size > 0 && this.state.integrations.size > 0) return;
-    for (const w of DEMO_WAREHOUSES) this.state.warehouses.set(w.id, structuredClone(w));
-    for (const r of DEMO_WAREHOUSE_ROWS) this.state.warehouseRows.set(r.id, structuredClone(r));
-    for (const s of DEMO_WAREHOUSE_SECTIONS)
-      this.state.warehouseSections.set(s.id, structuredClone(s));
-    for (const b of DEMO_WAREHOUSE_BINS) this.state.warehouseBins.set(b.id, structuredClone(b));
+    if (this.state.warehouses.size === 0) {
+      for (const w of DEMO_WAREHOUSES) this.state.warehouses.set(w.id, structuredClone(w));
+      for (const r of DEMO_WAREHOUSE_ROWS) this.state.warehouseRows.set(r.id, structuredClone(r));
+      for (const s of DEMO_WAREHOUSE_SECTIONS)
+        this.state.warehouseSections.set(s.id, structuredClone(s));
+      for (const b of DEMO_WAREHOUSE_BINS) this.state.warehouseBins.set(b.id, structuredClone(b));
+    }
     if (this.state.products.size === 0) {
       for (const p of DEMO_PRODUCTS) this.state.products.set(p.id, structuredClone(p));
     }
@@ -182,7 +190,33 @@ export class MemoryDbService {
       for (const d of DEMO_WEBHOOK_DELIVERIES)
         this.state.webhookDeliveries.set(d.id, structuredClone(d));
     }
+    this.normalizePlaceholderProductNames();
     this.touch();
+  }
+
+  private normalizePlaceholderProductNames(): void {
+    const demoSales = new Map(DEMO_SALES.map((sale) => [sale.id, sale]));
+    for (const sale of this.state.sales.values()) {
+      const demoSale = demoSales.get(sale.id);
+      const merchantProduct = [...this.state.products.values()].find(
+        (product) => product.merchantId === sale.merchantId && product.active
+      );
+      sale.lineItems = sale.lineItems.map((item, index) => {
+        const name = item.name.trim();
+        if (name && name !== 'Product' && name !== 'Product A') {
+          return { ...item, name };
+        }
+        const demoItem = demoSale?.lineItems[index] ?? demoSale?.lineItems[0];
+        const productName = demoItem?.name ?? merchantProduct?.name ?? 'General Merchandise';
+        return {
+          ...item,
+          sku: item.sku ?? demoItem?.sku ?? merchantProduct?.sku,
+          name: productName,
+          unitPrice: item.unitPrice || demoItem?.unitPrice || merchantProduct?.unitPrice || 0,
+        };
+      });
+    }
+    this.reindexSales();
   }
 
   /** One-time import from older localStorage-only demo key. */
@@ -349,6 +383,7 @@ export class MemoryDbService {
     if (this.state.portalProfiles.size === 0) {
       this.seedPortalAuthFromDemo();
     }
+    this.reindexSales();
   }
 
   seedDemo(): void {
@@ -379,6 +414,11 @@ export class MemoryDbService {
     for (const d of DEMO_WEBHOOK_DELIVERIES)
       this.state.webhookDeliveries.set(d.id, structuredClone(d));
     this.state.lastUpdatedAt = new Date().toISOString();
+    this.reindexSales();
+  }
+
+  private reindexSales(): void {
+    this.saleIndex.rebuild(this.state.sales.values());
   }
 
   clearStorage(): void {
@@ -438,10 +478,22 @@ export class MemoryDbService {
     return structuredClone(this.state.org);
   }
 
-  getSales(): Sale[] {
-    return [...this.state.sales.values()].sort(
-      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-    );
+  getSales(filters?: SaleQueryFilters): Sale[] {
+    const ids = this.saleIndex.queryIds(filters);
+    const sales = ids
+      .map((id) => this.state.sales.get(id))
+      .filter((s): s is Sale => !!s)
+      .map((s) => structuredClone(s));
+    if (filters?.search) {
+      const q = filters.search.toLowerCase();
+      return sales.filter(
+        (s) =>
+          s.orderNumber.toLowerCase().includes(q) ||
+          s.customerName.toLowerCase().includes(q) ||
+          s.customerPhone.includes(q)
+      );
+    }
+    return sales;
   }
 
   getSale(id: string): Sale | undefined {
@@ -450,20 +502,26 @@ export class MemoryDbService {
   }
 
   getSaleByToken(token: string): Sale | undefined {
-    for (const s of this.state.sales.values()) {
-      if (s.trackingToken === token) return structuredClone(s);
+    const id = this.saleIndex.getIdByTrackingToken(token);
+    if (id) {
+      const s = this.state.sales.get(id);
+      return s ? structuredClone(s) : undefined;
     }
     return undefined;
   }
 
   saveSale(sale: Sale): Sale {
     const copy = structuredClone(sale);
+    const previous = this.state.sales.get(copy.id);
     this.state.sales.set(copy.id, copy);
+    this.saleIndex.upsert(copy, previous);
     this.touch();
     return copy;
   }
 
   deleteSale(id: string): void {
+    const previous = this.state.sales.get(id);
+    if (previous) this.saleIndex.remove(id, previous);
     this.state.sales.delete(id);
     this.touch();
   }
@@ -599,6 +657,7 @@ export class MemoryDbService {
     portal: UserProfile['portal'];
     merchantId?: string;
     driverId?: string;
+    customerPhone?: string;
   }): SystemUser {
     const emailKey = input.email.trim().toLowerCase();
     if (this.state.authByEmail.has(emailKey)) {
@@ -606,6 +665,8 @@ export class MemoryDbService {
     }
 
     const profileId = `user-${crypto.randomUUID().slice(0, 8)}`;
+    const customerPhone =
+      input.customerPhone?.trim() ? normalizePhone(input.customerPhone.trim()) : undefined;
     const profile: UserProfile = {
       id: profileId,
       email: input.email.trim(),
@@ -615,6 +676,7 @@ export class MemoryDbService {
       portal: input.portal,
       merchantId: input.merchantId,
       driverId: input.driverId,
+      customerPhone,
       active: true,
     };
 
@@ -627,6 +689,7 @@ export class MemoryDbService {
       portal: profile.portal,
       merchantId: profile.merchantId,
       driverId: profile.driverId,
+      customerPhone: profile.customerPhone,
     };
 
     this.state.portalProfiles.set(profileId, profile);

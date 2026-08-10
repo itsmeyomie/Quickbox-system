@@ -5,6 +5,7 @@ import * as XLSX from 'xlsx';
 import { Dispatch, RemittanceBatch, Sale, SALE_STATUS_LABELS } from '../models';
 import { BRAND } from '../brand.constants';
 import { qrCodeImageUrl, trackingUrl } from '../utils/print.util';
+import { saleProductsSummary } from '../utils/sale-display.util';
 
 const WAYBILL_W_MM = 101.6;
 const WAYBILL_H_MM = 152.4;
@@ -33,11 +34,12 @@ export class ExportService {
   }
 
   downloadDispatchPdf(dispatch: Dispatch, sales: Sale[], fileName?: string): void {
-    const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
+    const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'landscape' });
+    const pageWidth = doc.internal.pageSize.getWidth();
     const totalCod = sales.reduce((s, o) => s + o.codAmount, 0);
 
     doc.setFillColor(...BRAND_ORANGE);
-    doc.rect(0, 0, 210, 14, 'F');
+    doc.rect(0, 0, pageWidth, 14, 'F');
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(14);
     doc.text('QuickBox Courier — Dispatch manifest', 14, 9);
@@ -57,19 +59,20 @@ export class ExportService {
 
     autoTable(doc, {
       startY: y,
-      head: [['#', 'Order', 'Customer', 'Phone', 'Zone', 'Address', 'COD (KES)', 'Status']],
+      head: [['#', 'Order', 'Customer', 'Phone', 'Product', 'Zone', 'Address', 'COD (KES)', 'Status']],
       body: sales.map((s, idx) => [
         String(idx + 1),
         s.orderNumber,
         s.customerName,
         s.customerPhone,
+        saleProductsSummary(s.lineItems),
         s.zone ?? '—',
         `${s.deliveryAddress.line1}, ${s.deliveryAddress.city}`,
         s.codAmount.toLocaleString(),
         SALE_STATUS_LABELS[s.status],
       ]),
-      foot: [['', '', '', '', '', 'TOTAL', totalCod.toLocaleString(), `${sales.length} orders`]],
-      styles: { fontSize: 8, cellPadding: 2 },
+      foot: [['', '', '', '', '', '', 'TOTAL', totalCod.toLocaleString(), `${sales.length} orders`]],
+      styles: { fontSize: 7.5, cellPadding: 2 },
       headStyles: { fillColor: BRAND_ORANGE, textColor: 255 },
       footStyles: { fillColor: BRAND_ORANGE_LIGHT, textColor: 30, fontStyle: 'bold' },
       margin: { left: 14, right: 14 },
@@ -350,13 +353,32 @@ export class ExportService {
       align: 'right',
     });
 
+    const payY = detailsY + 22;
+    doc.setDrawColor(226, 232, 240);
+    doc.setLineWidth(0.2);
+    doc.rect(m + 2, payY - 2, WAYBILL_W_MM - (m + 2) * 2, 14);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(6);
+    doc.setTextColor(100, 100, 100);
+    doc.text('PAYMENT DETAILS', m + 4, payY + 2);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7);
+    doc.setTextColor(20, 20, 20);
+    doc.text('Paybill', m + 4, payY + 6);
+    doc.setFont('helvetica', 'bold');
+    doc.text(BRAND.mpesaPaybill, m + 22, payY + 6);
+    doc.setFont('helvetica', 'normal');
+    doc.text('Account', m + 4, payY + 10);
+    doc.setFont('helvetica', 'bold');
+    doc.text(BRAND.mpesaAccount, m + 22, payY + 10);
+
     doc.setFont('helvetica', 'normal');
     doc.setTextColor(20, 20, 20);
     doc.setFontSize(7);
     const items = sale.lineItems.map((i) => `${i.name} ×${i.quantity}`).join(', ');
-    doc.text(`Items: ${items}`, m + 2, detailsY + 24, { maxWidth: WAYBILL_W_MM - m * 2 - 4 });
+    doc.text(`Items: ${items}`, m + 2, payY + 16, { maxWidth: WAYBILL_W_MM - m * 2 - 4 });
     if (sale.notes) {
-      doc.text(`Notes: ${sale.notes}`, m + 2, detailsY + 30, { maxWidth: WAYBILL_W_MM - m * 2 - 4 });
+      doc.text(`Notes: ${sale.notes}`, m + 2, payY + 22, { maxWidth: WAYBILL_W_MM - m * 2 - 4 });
     }
 
     doc.setFontSize(5.5);
@@ -366,7 +388,7 @@ export class ExportService {
 
   private async getLogoDataUrl(): Promise<string> {
     if (this.logoDataUrl) return this.logoDataUrl;
-    const path = BRAND.logoUrl.startsWith('/') ? BRAND.logoUrl : `/${BRAND.logoUrl}`;
+    const path = BRAND.logoIconUrl.startsWith('/') ? BRAND.logoIconUrl : `/${BRAND.logoIconUrl}`;
     const url =
       typeof window !== 'undefined' && window.location?.origin
         ? `${window.location.origin}${path}`

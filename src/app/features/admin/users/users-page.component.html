@@ -1,6 +1,6 @@
 <qbc-page-header
   title="Users & roles"
-  subtitle="Create portal logins for staff, merchants, and drivers."
+  subtitle="Create portal logins for staff, merchants, drivers, and customers."
 />
 
 @if (!demoMode) {
@@ -56,6 +56,13 @@
           </mat-select>
         </mat-form-field>
       }
+      @if (needsCustomerPhone()) {
+        <mat-form-field appearance="outline" class="span-2">
+          <mat-label>Customer phone (on orders)</mat-label>
+          <input matInput formControlName="customerPhone" placeholder="+2547… or 07…" />
+          <mat-hint>Must match the phone number on deliveries this login can see.</mat-hint>
+        </mat-form-field>
+      }
       <div class="actions span-2">
         <button mat-flat-button color="primary" type="submit">Create user</button>
       </div>
@@ -88,6 +95,8 @@
             {{ merchantName(row.merchantId) }}
           } @else if (row.driverId) {
             {{ driverName(row.driverId) }}
+          } @else if (row.customerPhone) {
+            {{ row.customerPhone }}
           } @else {
             —
           }

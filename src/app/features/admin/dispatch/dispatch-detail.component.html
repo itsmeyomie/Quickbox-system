@@ -78,7 +78,15 @@
       </ng-container>
       <ng-container matColumnDef="customer">
         <th mat-header-cell *matHeaderCellDef>Customer</th>
-        <td mat-cell *matCellDef="let o">{{ o.customerName }}<br /><small>{{ o.customerPhone }}</small></td>
+        <td mat-cell *matCellDef="let o">{{ o.customerName }}</td>
+      </ng-container>
+      <ng-container matColumnDef="phone">
+        <th mat-header-cell *matHeaderCellDef>Phone</th>
+        <td mat-cell *matCellDef="let o" class="cell-phone">{{ o.customerPhone }}</td>
+      </ng-container>
+      <ng-container matColumnDef="products">
+        <th mat-header-cell *matHeaderCellDef>Product</th>
+        <td mat-cell *matCellDef="let o" class="cell-products" [title]="o | saleProducts">{{ o | saleProducts }}</td>
       </ng-container>
       <ng-container matColumnDef="zone">
         <th mat-header-cell *matHeaderCellDef>Zone</th>

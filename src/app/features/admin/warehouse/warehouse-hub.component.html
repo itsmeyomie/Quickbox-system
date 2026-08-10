@@ -4,6 +4,11 @@
 />
 
 <div class="hub-grid">
+  <a class="hub-card hub-card-wide" routerLink="/shop/browse">
+    <mat-icon>shopping_bag</mat-icon>
+    <span>Public shop (catalog + cart)</span>
+    <span class="count">Opens customer-facing checkout</span>
+  </a>
   <a class="hub-card" routerLink="/admin/warehouse/warehouses">
     <mat-icon>warehouse</mat-icon>
     <span>Warehouses</span>
@@ -11,8 +16,8 @@
   </a>
   <a class="hub-card" routerLink="/admin/warehouse/products">
     <mat-icon>inventory_2</mat-icon>
-    <span>Products</span>
-    <span class="count">{{ data.getProducts().length }} SKUs</span>
+    <span>Products & stock</span>
+    <span class="count">{{ data.getProducts().length }} SKUs · bin-level qty</span>
   </a>
   <a class="hub-card" routerLink="/admin/warehouse/stock-movements">
     <mat-icon>swap_horiz</mat-icon>

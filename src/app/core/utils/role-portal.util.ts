@@ -9,6 +9,8 @@ export function portalForRole(role: UserRole): Portal {
       return 'driver';
     case 'field_manager':
       return 'manager';
+    case 'customer':
+      return 'customer';
     default:
       return 'admin';
   }
@@ -22,6 +24,10 @@ export function roleRequiresDriver(role: UserRole): boolean {
   return role === 'driver';
 }
 
+export function roleRequiresCustomerPhone(role: UserRole): boolean {
+  return role === 'customer';
+}
+
 export const ADMIN_CREATABLE_ROLES: { value: UserRole; label: string }[] = [
   { value: 'super_admin', label: 'Super admin' },
   { value: 'operations_manager', label: 'Operations manager' },
@@ -32,4 +38,5 @@ export const ADMIN_CREATABLE_ROLES: { value: UserRole; label: string }[] = [
   { value: 'merchant_staff', label: 'Merchant staff' },
   { value: 'driver', label: 'Driver' },
   { value: 'field_manager', label: 'Field manager' },
+  { value: 'customer', label: 'Customer (track orders)' },
 ];

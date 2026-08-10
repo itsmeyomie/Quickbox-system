@@ -19,7 +19,7 @@
   <article class="dispatch-page">
     <header class="dispatch-header">
       <div class="brand-block">
-        <img class="brand-mark-img" src="/assets/img/logo/logo.png" alt="QuickBox Logo" width="40" height="40" />
+        <qbc-brand-logo variant="icon" [width]="40" [height]="40" [fallbackFontSize]="14" />
         <div>
           <h1>Dispatch manifest</h1>
           <p class="dispatch-name">{{ d.name }}</p>
@@ -45,6 +45,7 @@
           <th>Order</th>
           <th>Customer</th>
           <th>Phone</th>
+          <th>Product</th>
           <th>Zone</th>
           <th>Address</th>
           <th>COD</th>
@@ -58,6 +59,7 @@
             <td class="mono">{{ sale.orderNumber }}</td>
             <td>{{ sale.customerName }}</td>
             <td>{{ sale.customerPhone }}</td>
+            <td>{{ saleProducts(sale) }}</td>
             <td>{{ sale.zone || '—' }}</td>
             <td>{{ sale.deliveryAddress.line1 }}, {{ sale.deliveryAddress.city }}</td>
             <td>{{ sale.codAmount | currency: 'KES' : 'symbol-narrow' : '1.0-0' }}</td>
@@ -67,7 +69,7 @@
       </tbody>
       <tfoot>
         <tr>
-          <td colspan="6"><strong>Totals</strong></td>
+          <td colspan="7"><strong>Totals</strong></td>
           <td colspan="2">
             <strong>{{ totalCod() | currency: 'KES' : 'symbol-narrow' : '1.0-0' }}</strong>
             ({{ sales().length }} orders)

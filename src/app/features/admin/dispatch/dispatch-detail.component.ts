@@ -12,6 +12,7 @@ import { DataService } from '../../../core/services/data.service';
 import { PrintService } from '../../../core/services/print.service';
 import { Dispatch, Sale, SALE_STATUS_LABELS } from '../../../core/models';
 import { StatusChipComponent } from '../../../shared/status-chip.component';
+import { SaleProductsPipe } from '../../../shared/sale-products.pipe';
 
 @Component({
   selector: 'qbc-dispatch-detail',
@@ -28,6 +29,7 @@ import { StatusChipComponent } from '../../../shared/status-chip.component';
     CurrencyPipe,
     DatePipe,
     StatusChipComponent,
+    SaleProductsPipe,
   ],
   templateUrl: './dispatch-detail.component.html',
   styleUrl: './dispatch-detail.component.scss',
@@ -46,7 +48,7 @@ export class DispatchDetailComponent implements OnInit {
 
   readonly driverForm = this.fb.nonNullable.group({ driverId: [''] });
 
-  readonly orderColumns = ['select', 'orderNumber', 'customer', 'zone', 'cod', 'status', 'actions'];
+  readonly orderColumns = ['select', 'orderNumber', 'customer', 'phone', 'products', 'zone', 'cod', 'status', 'actions'];
   readonly totalCod = computed(() => this.sales().reduce((s, o) => s + o.codAmount, 0));
 
   ngOnInit(): void {

@@ -28,6 +28,14 @@
       />
     </section>
     <section class="card">
+      <h3>Products</h3>
+      <ul class="line-items">
+        @for (item of s.lineItems; track item.name + item.quantity) {
+          <li>{{ item.name }} ×{{ item.quantity }} — {{ item.unitPrice | currency:'KES':'symbol-narrow':'1.0-0' }}</li>
+        }
+      </ul>
+    </section>
+    <section class="card">
       <h3>Payment</h3>
       <p>COD: {{ s.codAmount | currency:'KES':'symbol-narrow':'1.0-0' }}</p>
       <p>Delivery fee: {{ s.deliveryFee | currency:'KES':'symbol-narrow':'1.0-0' }}</p>

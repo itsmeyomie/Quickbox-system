@@ -9,6 +9,7 @@ import { MatTableModule } from '@angular/material/table';
 import { DataService } from '../../../core/services/data.service';
 import { Merchant, Sale } from '../../../core/models';
 import { PageHeaderComponent } from '../../../shared/page-header.component';
+import { SaleProductsPipe } from '../../../shared/sale-products.pipe';
 
 @Component({
   selector: 'qbc-merchant-detail',
@@ -23,6 +24,7 @@ import { PageHeaderComponent } from '../../../shared/page-header.component';
     CurrencyPipe,
     DatePipe,
     MatSnackBarModule,
+    SaleProductsPipe,
   ],
   templateUrl: './merchant-detail.component.html',
   styleUrl: './merchant-detail.component.scss',
@@ -35,7 +37,7 @@ export class MerchantDetailComponent implements OnInit {
   readonly merchant = signal<Merchant | undefined>(undefined);
   readonly ordersCount = signal(0);
   readonly recentOrders = signal<Sale[]>([]);
-  readonly orderColumns = ['orderNumber', 'status', 'cod', 'scheduled'];
+  readonly orderColumns = ['orderNumber', 'customer', 'phone', 'products', 'status', 'cod', 'scheduled'];
 
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('id');

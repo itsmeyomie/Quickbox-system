@@ -13,6 +13,7 @@ import { DataService } from '../../../core/services/data.service';
 import { PrintService } from '../../../core/services/print.service';
 import { Sale } from '../../../core/models';
 import { StatusChipComponent } from '../../../shared/status-chip.component';
+import { SaleProductsPipe } from '../../../shared/sale-products.pipe';
 
 @Component({
   selector: 'qbc-dispatch-create',
@@ -30,6 +31,7 @@ import { StatusChipComponent } from '../../../shared/status-chip.component';
     CurrencyPipe,
     DatePipe,
     StatusChipComponent,
+    SaleProductsPipe,
   ],
   templateUrl: './dispatch-create.component.html',
   styleUrl: './dispatch-create.component.scss',
@@ -60,6 +62,8 @@ export class DispatchCreateComponent implements OnInit {
     'select',
     'orderNumber',
     'customer',
+    'phone',
+    'products',
     'zone',
     'merchant',
     'cod',

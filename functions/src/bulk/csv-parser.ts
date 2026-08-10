@@ -108,11 +108,12 @@ function toBulkRow(record: Record<string, string>, rowNumber: number): BulkOrder
   const customerName = record['customerName'] || '';
   const customerPhone = record['customerPhone'] || record['phoneAlt'] || '';
   const addressLine1 = record['addressLine1'] || '';
-  const productName = record['productName'] || 'Product';
+  const productName = record['productName'] || '';
 
   if (!customerName) throw new Error('customer_name is required');
   if (!customerPhone) throw new Error('phone is required');
   if (!addressLine1) throw new Error('address is required');
+  if (!productName) throw new Error('product_name is required');
 
   const quantity = num(record['quantity'], 1);
   const unitPrice = num(record['unitPrice'], 0);

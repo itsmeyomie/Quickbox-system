@@ -7,6 +7,7 @@ import { RouterLink } from '@angular/router';
 import { DataService } from '../../../core/services/data.service';
 import { AccountingSummary, Sale } from '../../../core/models';
 import { PageHeaderComponent } from '../../../shared/page-header.component';
+import { SaleProductsPipe } from '../../../shared/sale-products.pipe';
 
 @Component({
   selector: 'qbc-accounting-page',
@@ -19,6 +20,7 @@ import { PageHeaderComponent } from '../../../shared/page-header.component';
     RouterLink,
     CurrencyPipe,
     DatePipe,
+    SaleProductsPipe,
   ],
   templateUrl: './accounting-page.component.html',
   styleUrl: './accounting-page.component.scss',
@@ -27,7 +29,7 @@ export class AccountingPageComponent implements OnInit {
   private readonly data = inject(DataService);
   readonly summary = signal<AccountingSummary | null>(null);
   readonly incomeRows = signal<Sale[]>([]);
-  readonly incomeColumns = ['orderNumber', 'merchant', 'delivered', 'cod'];
+  readonly incomeColumns = ['orderNumber', 'customer', 'phone', 'products', 'merchant', 'delivered', 'cod'];
 
   ngOnInit(): void {
     this.summary.set(this.data.getAccountingSummary());

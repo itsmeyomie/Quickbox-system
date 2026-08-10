@@ -15,6 +15,7 @@ import { SALE_STATUS_LABELS, Sale, SaleStatus } from '../../../core/models';
 import { StatusChipComponent } from '../../../shared/status-chip.component';
 import { PageHeaderComponent } from '../../../shared/page-header.component';
 import { ContactActionsComponent } from '../../../shared/contact-actions.component';
+import { SaleProductsPipe } from '../../../shared/sale-products.pipe';
 
 @Component({
   selector: 'qbc-orders-list',
@@ -35,6 +36,7 @@ import { ContactActionsComponent } from '../../../shared/contact-actions.compone
     MatSnackBarModule,
     PageHeaderComponent,
     ContactActionsComponent,
+    SaleProductsPipe,
   ],
   templateUrl: './orders-list.component.html',
   styleUrl: './orders-list.component.scss',
@@ -54,7 +56,10 @@ export class OrdersListComponent implements OnInit {
     'select',
     'orderNumber',
     'customer',
+    'phone',
+    'products',
     'merchant',
+    'source',
     'status',
     'cod',
     'scheduled',
@@ -65,6 +70,18 @@ export class OrdersListComponent implements OnInit {
     this.refresh();
     this.search.valueChanges.subscribe(() => this.refresh());
     this.statusFilter.valueChanges.subscribe(() => this.refresh());
+  }
+
+  sourceLabel(source: Sale['source']): string {
+    const labels: Record<Sale['source'], string> = {
+      manual: 'Manual',
+      merchant: 'Merchant',
+      api: 'API',
+      csv: 'CSV',
+      google_sheet: 'Sheet',
+      webshop: 'Web shop',
+    };
+    return labels[source] ?? source;
   }
 
   refresh(): void {

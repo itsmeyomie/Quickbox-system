@@ -4,6 +4,10 @@
   gap: 12px;
 }
 
+.hub-card-wide {
+  grid-column: 1 / -1;
+}
+
 .hub-card {
   display: flex;
   flex-direction: column;

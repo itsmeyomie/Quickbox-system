@@ -55,6 +55,16 @@ export const DEMO_USERS: UserProfile[] = [
     portal: 'manager',
     active: true,
   },
+  {
+    id: 'user-customer',
+    email: 'customer@quickbox.test',
+    displayName: 'Jane Wanjiku (customer)',
+    role: 'customer',
+    orgId: DEMO_ORG_ID,
+    portal: 'customer',
+    customerPhone: '+254711111101',
+    active: true,
+  },
 ];
 
 export const DEMO_PASSWORD = 'QuickBox2026!';
@@ -122,7 +132,7 @@ function sale(
 ): Sale {
   const now = new Date().toISOString();
   const items = partial.lineItems ?? [
-    { name: 'Product A', quantity: 1, unitPrice: 2500 },
+    { sku: 'GB-BRACELET', name: 'Copper Bracelet', quantity: 1, unitPrice: 2500 },
   ];
   const subtotal = items.reduce((s, i) => s + i.quantity * i.unitPrice, 0);
   const deliveryFee = partial.deliveryFee ?? 200;
@@ -173,6 +183,7 @@ export const DEMO_SALES: Sale[] = [
     customerName: 'Jane Wanjiku',
     customerPhone: '+254711111101',
     merchantId: 'merchant-001',
+    lineItems: [{ sku: 'GB-BRACELET', name: 'Copper Bracelet', quantity: 1, unitPrice: 2500 }],
   }),
   sale({
     id: 'sale-002',
@@ -183,6 +194,8 @@ export const DEMO_SALES: Sale[] = [
     merchantId: 'merchant-002',
     merchantName: 'TechHub Store',
     zone: 'Kilimani',
+    lineItems: [{ sku: 'TH-METER', name: 'Digital Angle Meter', quantity: 1, unitPrice: 4200 }],
+    codAmount: 4200,
   }),
   sale({
     id: 'sale-003',
@@ -192,6 +205,8 @@ export const DEMO_SALES: Sale[] = [
     assignedDriverId: 'driver-001',
     assignedDriverName: 'John Kamau',
     dispatchId: 'dispatch-001',
+    lineItems: [{ sku: 'GB-RING', name: 'Owl Ring', quantity: 1, unitPrice: 1800 }],
+    codAmount: 1800,
   }),
   sale({
     id: 'sale-004',
@@ -200,6 +215,10 @@ export const DEMO_SALES: Sale[] = [
     customerName: 'James Kariuki',
     assignedDriverId: 'driver-001',
     assignedDriverName: 'John Kamau',
+    lineItems: [
+      { sku: 'GB-BRACELET', name: 'Copper Bracelet', quantity: 1, unitPrice: 2500 },
+      { sku: 'GB-RING', name: 'Owl Ring', quantity: 1, unitPrice: 1800 },
+    ],
     codAmount: 3200,
   }),
   sale({
@@ -208,6 +227,8 @@ export const DEMO_SALES: Sale[] = [
     status: 'pending',
     customerName: 'Linda Chebet',
     merchantId: 'merchant-001',
+    lineItems: [{ sku: 'GB-RING', name: 'Owl Ring', quantity: 2, unitPrice: 1800 }],
+    codAmount: 3600,
   }),
   sale({
     id: 'sale-006',
@@ -217,6 +238,7 @@ export const DEMO_SALES: Sale[] = [
     customerPhone: '+254733333301',
     zone: 'Mombasa CBD',
     merchantId: 'merchant-001',
+    lineItems: [{ sku: 'GB-BRACELET', name: 'Copper Bracelet', quantity: 1, unitPrice: 2500 }],
     codAmount: 4100,
   }),
 ];

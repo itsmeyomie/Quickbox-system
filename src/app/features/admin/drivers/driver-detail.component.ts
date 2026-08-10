@@ -8,6 +8,7 @@ import { MatTableModule } from '@angular/material/table';
 import { DataService } from '../../../core/services/data.service';
 import { Driver, Sale } from '../../../core/models';
 import { PageHeaderComponent } from '../../../shared/page-header.component';
+import { SaleProductsPipe } from '../../../shared/sale-products.pipe';
 
 @Component({
   selector: 'qbc-driver-detail',
@@ -21,6 +22,7 @@ import { PageHeaderComponent } from '../../../shared/page-header.component';
     CurrencyPipe,
     DatePipe,
     MatSnackBarModule,
+    SaleProductsPipe,
   ],
   templateUrl: './driver-detail.component.html',
   styleUrl: './driver-detail.component.scss',
@@ -32,7 +34,7 @@ export class DriverDetailComponent implements OnInit {
 
   readonly driver = signal<Driver | undefined>(undefined);
   readonly assignedOrders = signal<Sale[]>([]);
-  readonly columns = ['orderNumber', 'customer', 'status', 'cod', 'scheduled'];
+  readonly columns = ['orderNumber', 'customer', 'phone', 'products', 'status', 'cod', 'scheduled'];
 
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('id');

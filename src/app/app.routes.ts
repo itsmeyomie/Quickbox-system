@@ -1,11 +1,59 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
+import { customerShopChildRoutes, customerShopProviders } from './core/shop/customer-shop.routes';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'login' },
   {
     path: 'login',
     loadComponent: () => import('./features/auth/login.component').then((m) => m.LoginComponent),
+  },
+  {
+    path: 'shop',
+    loadComponent: () => import('./layouts/shop-layout.component').then((m) => m.ShopLayoutComponent),
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'browse' },
+      {
+        path: 'browse',
+        loadComponent: () => import('./features/shop/shop-browse.component').then((m) => m.ShopBrowseComponent),
+      },
+      {
+        path: 'cart',
+        loadComponent: () => import('./features/shop/shop-cart.component').then((m) => m.ShopCartComponent),
+      },
+      {
+        path: 'checkout',
+        loadComponent: () =>
+          import('./features/shop/shop-checkout.component').then((m) => m.ShopCheckoutComponent),
+      },
+      {
+        path: 'done',
+        loadComponent: () => import('./features/shop/shop-done.component').then((m) => m.ShopDoneComponent),
+      },
+    ],
+  },
+  {
+    path: 'customer',
+    canActivate: [authGuard('customer')],
+    loadComponent: () => import('./layouts/customer-layout.component').then((m) => m.CustomerLayoutComponent),
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'orders' },
+      {
+        path: 'shop',
+        providers: customerShopProviders,
+        children: customerShopChildRoutes,
+      },
+      {
+        path: 'orders',
+        loadComponent: () =>
+          import('./features/customer/customer-orders.component').then((m) => m.CustomerOrdersComponent),
+      },
+      {
+        path: 'orders/:id',
+        loadComponent: () =>
+          import('./features/customer/customer-order-detail.component').then((m) => m.CustomerOrderDetailComponent),
+      },
+    ],
   },
   {
     path: 'track/:token',

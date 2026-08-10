@@ -9,6 +9,7 @@ import { SALE_STATUS_LABELS, Sale, SaleStatus } from '../../core/models';
 import { StatusChipComponent } from '../../shared/status-chip.component';
 import { PageHeaderComponent } from '../../shared/page-header.component';
 import { ContactActionsComponent } from '../../shared/contact-actions.component';
+import { SaleProductsPipe } from '../../shared/sale-products.pipe';
 
 @Component({
   selector: 'qbc-driver-inbox',
@@ -21,6 +22,7 @@ import { ContactActionsComponent } from '../../shared/contact-actions.component'
     StatusChipComponent,
     PageHeaderComponent,
     ContactActionsComponent,
+    SaleProductsPipe,
   ],
   templateUrl: './driver-inbox.component.html',
 })

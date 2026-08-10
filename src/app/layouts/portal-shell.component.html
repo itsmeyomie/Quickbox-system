@@ -1,9 +1,16 @@
 <mat-sidenav-container class="layout-container">
-  <mat-sidenav mode="side" opened class="sidebar">
+  <mat-sidenav
+    #drawer
+    class="sidebar"
+    [mode]="layout.isMobile() ? 'over' : 'side'"
+    [opened]="layout.isMobile() ? false : true"
+    [fixedInViewport]="layout.isMobile()"
+    [disableClose]="false"
+  >
     <div class="brand">
-      <qbc-brand-logo [width]="48" [height]="48" [fallbackFontSize]="16" />
+      <qbc-brand-logo variant="dark" [width]="48" [height]="48" [fallbackFontSize]="16" />
       <div class="brand-text">
-        <strong>QuickBox</strong>
+        <strong>{{ brand.name }}</strong>
         <small>{{ subtitle }}</small>
       </div>
     </div>
@@ -12,7 +19,13 @@
         @if (item.section) {
           <div class="nav-section">{{ item.section }}</div>
         }
-        <a mat-list-item [routerLink]="item.path" routerLinkActive="active" class="nav-item">
+        <a
+          mat-list-item
+          [routerLink]="item.path"
+          routerLinkActive="active"
+          class="nav-item"
+          (click)="closeNavIfMobile()"
+        >
           <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
           <span matListItemTitle>{{ item.label }}</span>
         </a>
@@ -21,14 +34,27 @@
   </mat-sidenav>
   <mat-sidenav-content>
     <header class="topbar">
+      @if (layout.isMobile()) {
+        <button
+          mat-icon-button
+          type="button"
+          class="menu-btn"
+          aria-label="Open navigation menu"
+          (click)="drawer.toggle()"
+        >
+          <mat-icon>menu</mat-icon>
+        </button>
+      }
       <div class="topbar-title">
-        <span class="portal-label">{{ title }}</span>
-        <span class="user-name">{{ auth.user()?.displayName }}</span>
-        @if (memoryBackend) {
-          <span class="db-badge" title="All data stored in browser memory (session)">Memory DB</span>
-        }
+        <qbc-brand-logo variant="icon" [width]="28" [height]="28" [fallbackFontSize]="11" />
+        <div class="topbar-title-text">
+          <span class="portal-label">{{ title }}</span>
+          @if (memoryBackend) {
+            <span class="db-badge" title="All data stored in browser memory (session)">Memory DB</span>
+          }
+        </div>
       </div>
-      <button mat-stroked-button class="logout-btn" (click)="auth.logout()">Logout</button>
+      <qbc-user-menu appearance="light" />
     </header>
     <main class="content">
       <router-outlet />

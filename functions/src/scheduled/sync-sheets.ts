@@ -1,33 +1,19 @@
-import * as admin from 'firebase-admin';
-import { syncMerchantSheet, updateMerchantSyncError } from '../bulk/firestore-import';
-import { MerchantDoc } from '../bulk/types';
-
-const db = () => admin.firestore();
+import { updateMerchantSyncError, syncMerchantSheet } from '../bulk/memory-import';
+import { ensureBootstrap, listMerchantsWithSheetSync } from '../store/memory-store';
 
 export async function runScheduledSheetSync(): Promise<{
   merchants: number;
   imported: number;
   errors: string[];
 }> {
-  const snap = await db()
-    .collectionGroup('merchants')
-    .where('sheetIntegration.sheetSyncEnabled', '==', true)
-    .get();
-
+  ensureBootstrap();
+  const targets = listMerchantsWithSheetSync();
   let imported = 0;
   const errors: string[] = [];
 
-  for (const doc of snap.docs) {
-    const orgId = doc.ref.parent.parent?.id;
-    if (!orgId) continue;
-
-    const merchant: MerchantDoc = { id: doc.id, ...(doc.data() as Omit<MerchantDoc, 'id'>) };
+  for (const { orgId, merchant } of targets) {
     const integration = merchant.sheetIntegration;
     if (!integration) continue;
-    if (!integration.sheetId && !integration.publishedCsvUrl) {
-      errors.push(`${merchant.id}: no sheet configured`);
-      continue;
-    }
     if (merchant.active === false) continue;
 
     try {
@@ -40,5 +26,5 @@ export async function runScheduledSheetSync(): Promise<{
     }
   }
 
-  return { merchants: snap.size, imported, errors };
+  return { merchants: targets.length, imported, errors };
 }
