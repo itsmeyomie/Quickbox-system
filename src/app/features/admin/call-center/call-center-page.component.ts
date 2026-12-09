@@ -9,7 +9,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
 import { MatTabsModule } from '@angular/material/tabs';
-import { DataService } from '../../../core/services/data.service';
+import { AsyncDataService } from '../../../core/services/async-data.service';
 import { CommunicationsService } from '../../../core/services/communications.service';
 import { CallRecord, ContactContext, MessageRecord } from '../../../core/models';
 import { PageHeaderComponent } from '../../../shared/page-header.component';
@@ -36,7 +36,7 @@ import { ContactActionsComponent } from '../../../shared/contact-actions.compone
   styleUrl: './call-center-page.component.scss',
 })
 export class CallCenterPageComponent implements OnInit {
-  private readonly data = inject(DataService);
+  private readonly data = inject(AsyncDataService).api;
   private readonly comms = inject(CommunicationsService);
   private readonly fb = inject(FormBuilder);
   private readonly snack = inject(MatSnackBar);
@@ -72,37 +72,37 @@ export class CallCenterPageComponent implements OnInit {
   ];
   readonly messageColumns = ['createdAt', 'phone', 'customer', 'channel', 'body', 'sender', 'status'];
 
-  ngOnInit(): void {
-    this.refresh();
-    this.dispositionFilter.valueChanges.subscribe(() => this.refreshCalls());
-    this.messageChannelFilter.valueChanges.subscribe(() => this.refreshMessages());
+  async ngOnInit(): Promise<void> {
+    await this.refresh();
+    this.dispositionFilter.valueChanges.subscribe(() => void this.refreshCalls());
+    this.messageChannelFilter.valueChanges.subscribe(() => void this.refreshMessages());
   }
 
-  refresh(): void {
-    this.refreshCalls();
-    this.refreshMessages();
-    const allCalls = this.data.getCalls();
+  async refresh(): Promise<void> {
+    await this.refreshCalls();
+    await this.refreshMessages();
+    const allCalls = await this.data.getCalls();
     this.stats.set({
       total: allCalls.length,
       answered: allCalls.filter(
         (c) => c.disposition === 'answered' || c.disposition === 'confirmed'
       ).length,
       callbacks: allCalls.filter((c) => c.disposition === 'callback').length,
-      messages: this.data.getMessages().length,
+      messages: (await this.data.getMessages()).length,
     });
   }
 
-  refreshCalls(): void {
+  async refreshCalls(): Promise<void> {
     const d = this.dispositionFilter.value;
     const list =
-      d && d !== 'all' ? this.data.getCalls({ disposition: d }) : this.data.getCalls();
+      d && d !== 'all' ? await this.data.getCalls({ disposition: d }) : await this.data.getCalls();
     this.calls.set(list);
   }
 
-  refreshMessages(): void {
+  async refreshMessages(): Promise<void> {
     const ch = this.messageChannelFilter.value;
     const list =
-      ch && ch !== 'all' ? this.data.getMessages({ channel: ch }) : this.data.getMessages();
+      ch && ch !== 'all' ? await this.data.getMessages({ channel: ch }) : await this.data.getMessages();
     this.messages.set(list);
   }
 
@@ -128,13 +128,13 @@ export class CallCenterPageComponent implements OnInit {
       this.quickContact.markAllAsTouched();
       return;
     }
-    this.comms.openSendMessageDialog(this.quickContext(), { onComplete: () => this.refresh() });
+    this.comms.openSendMessageDialog(this.quickContext(), { onComplete: () => void this.refresh() });
   }
 
-  submitLog(): void {
+  async submitLog(): Promise<void> {
     if (this.logForm.invalid) return;
     const v = this.logForm.getRawValue();
-    this.data.logCall({
+    await this.data.logCall({
       customerPhone: v.customerPhone,
       customerName: v.customerName || undefined,
       disposition: v.disposition,
@@ -143,7 +143,7 @@ export class CallCenterPageComponent implements OnInit {
       notes: v.notes || undefined,
     });
     this.logForm.patchValue({ customerPhone: '', customerName: '', notes: '' });
-    this.refresh();
+    await this.refresh();
     this.snack.open('Call logged', 'OK', { duration: 2000 });
   }
 

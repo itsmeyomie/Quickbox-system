@@ -8,8 +8,8 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
-import { DataService } from '../../../core/services/data.service';
-import { SystemUser, UserRole } from '../../../core/models';
+import { AsyncDataService } from '../../../core/services/async-data.service';
+import { Driver, Merchant, SystemUser, UserRole } from '../../../core/models';
 import { PageHeaderComponent } from '../../../shared/page-header.component';
 import {
   ADMIN_CREATABLE_ROLES,
@@ -39,15 +39,17 @@ import { environment } from '../../../../environments/environment';
   styleUrl: './users-page.component.scss',
 })
 export class UsersPageComponent implements OnInit {
-  private readonly data = inject(DataService);
+  private readonly data = inject(AsyncDataService).api;
   private readonly snack = inject(MatSnackBar);
   private readonly fb = inject(FormBuilder);
 
   readonly users = signal<SystemUser[]>([]);
   readonly columns = ['name', 'email', 'role', 'portal', 'link', 'active'];
   readonly roleOptions = ADMIN_CREATABLE_ROLES;
-  readonly merchants = signal(this.data.getMerchants());
-  readonly drivers = signal(this.data.getDrivers());
+  readonly merchants = signal<Merchant[]>([]);
+  readonly drivers = signal<Driver[]>([]);
+  private readonly merchantNames = signal<Record<string, string>>({});
+  private readonly driverNames = signal<Record<string, string>>({});
   readonly demoMode = environment.useDemoMode;
 
   readonly form = this.fb.nonNullable.group({
@@ -66,24 +68,28 @@ export class UsersPageComponent implements OnInit {
   readonly needsCustomerPhone = computed(() => roleRequiresCustomerPhone(this.selectedRole()));
   readonly portalHint = computed(() => portalForRole(this.selectedRole()));
 
-  ngOnInit(): void {
-    this.refresh();
+  async ngOnInit(): Promise<void> {
+    await this.refresh();
   }
 
-  refresh(): void {
-    this.users.set(this.data.getSystemUsers());
-    this.merchants.set(this.data.getMerchants());
-    this.drivers.set(this.data.getDrivers());
+  async refresh(): Promise<void> {
+    this.users.set(await this.data.getSystemUsers());
+    const merchants = await this.data.getMerchants();
+    const drivers = await this.data.getDrivers();
+    this.merchants.set(merchants);
+    this.drivers.set(drivers);
+    this.merchantNames.set(Object.fromEntries(merchants.map((m) => [m.id, m.name])));
+    this.driverNames.set(Object.fromEntries(drivers.map((d) => [d.id, d.name])));
   }
 
-  createUser(): void {
+  async createUser(): Promise<void> {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
     const v = this.form.getRawValue();
     try {
-      this.data.createPortalUser({
+      await this.data.createPortalUser({
         displayName: v.displayName,
         email: v.email,
         password: v.password,
@@ -101,7 +107,7 @@ export class UsersPageComponent implements OnInit {
         driverId: '',
         customerPhone: '',
       });
-      this.refresh();
+      await this.refresh();
       this.snack.open(`User ${v.email} created — they can sign in on the ${portalForRole(v.role)} portal`, 'OK', {
         duration: 5000,
       });
@@ -110,20 +116,20 @@ export class UsersPageComponent implements OnInit {
     }
   }
 
-  toggleActive(u: SystemUser, active: boolean): void {
+  async toggleActive(u: SystemUser, active: boolean): Promise<void> {
     if (u.active === active) return;
-    this.data.toggleUserActive(u.id);
-    this.refresh();
+    await this.data.toggleUserActive(u.id);
+    await this.refresh();
     this.snack.open(active ? 'User activated' : 'User deactivated', 'OK', { duration: 2000 });
   }
 
   merchantName(id?: string): string {
     if (!id) return '—';
-    return this.data.getMerchant(id)?.name ?? id;
+    return this.merchantNames()[id] ?? id;
   }
 
   driverName(id?: string): string {
     if (!id) return '—';
-    return this.data.getDriver(id)?.name ?? id;
+    return this.driverNames()[id] ?? id;
   }
 }

@@ -4,7 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTableModule } from '@angular/material/table';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { DataService } from '../../../core/services/data.service';
+import { AsyncDataService } from '../../../core/services/async-data.service';
 import { IntegrationConnection } from '../../../core/models';
 import { PageHeaderComponent } from '../../../shared/page-header.component';
 
@@ -23,23 +23,23 @@ import { PageHeaderComponent } from '../../../shared/page-header.component';
   styleUrl: './shopify-page.component.scss',
 })
 export class ShopifyPageComponent {
-  private readonly data = inject(DataService);
+  private readonly data = inject(AsyncDataService).api;
   private readonly snack = inject(MatSnackBar);
 
   readonly rows = signal<IntegrationConnection[]>([]);
   readonly columns = ['name', 'merchant', 'lastSync', 'imported', 'status', 'active', 'actions'];
 
   constructor() {
-    this.refresh();
+    void this.refresh();
   }
 
-  refresh(): void {
-    this.rows.set(this.data.getIntegrations('shopify'));
+  async refresh(): Promise<void> {
+    this.rows.set(await this.data.getIntegrations('shopify'));
   }
 
-  sync(id: string): void {
-    const res = this.data.syncIntegration(id);
-    this.refresh();
+  async sync(id: string): Promise<void> {
+    const res = await this.data.syncIntegration(id);
+    await this.refresh();
     if (res.error) {
       this.snack.open(res.error, 'Dismiss', { duration: 4000 });
     } else {
@@ -47,11 +47,11 @@ export class ShopifyPageComponent {
     }
   }
 
-  toggleActive(row: IntegrationConnection, active: boolean): void {
+  async toggleActive(row: IntegrationConnection, active: boolean): Promise<void> {
     const current = row.active;
     if (active === current) return;
-    this.data.toggleIntegrationActive(row.id);
-    this.refresh();
+    await this.data.toggleIntegrationActive(row.id);
+    await this.refresh();
     this.snack.open(active ? 'Integration enabled' : 'Integration paused', 'OK', { duration: 2000 });
   }
 
