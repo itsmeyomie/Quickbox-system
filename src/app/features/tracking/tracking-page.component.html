@@ -8,12 +8,12 @@
     <div class="track-card">
       <p class="order-num">{{ s.orderNumber }}</p>
       <qbc-status-chip [status]="s.status" />
-      <p><strong>{{ s.customerName }}</strong></p>
-      <p>{{ s.customerPhone }}</p>
+      <p><strong>{{ publicName(s) }}</strong></p>
+      <p>{{ maskedPhone(s) }}</p>
       <p><strong>Product:</strong> {{ s | saleProducts }}</p>
-      <p>{{ s.deliveryAddress.line1 }}, {{ s.deliveryAddress.city }}</p>
+      <p>{{ area(s) }}</p>
       @if (s.assignedDriverName) {
-        <p>Driver: {{ s.assignedDriverName }}</p>
+        <p>Rider: {{ riderFirstName(s) }}</p>
       }
       <p>Scheduled: {{ s.scheduledDate | date:'mediumDate' }}</p>
       <h3>Timeline</h3>

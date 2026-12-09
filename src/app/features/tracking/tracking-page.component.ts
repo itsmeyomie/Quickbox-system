@@ -9,6 +9,7 @@ import { BRAND } from '../../core/brand.constants';
 import { BrandLogoComponent } from '../../shared/brand-logo.component';
 import { MpesaStkPanelComponent } from '../../shared/mpesa-stk-panel.component';
 import { SaleProductsPipe } from '../../shared/sale-products.pipe';
+import { firstName, maskPhone, publicArea, publicDisplayName } from '../../core/utils/privacy.util';
 
 @Component({
   selector: 'qbc-tracking-page',
@@ -29,6 +30,22 @@ export class TrackingPageComponent implements OnInit {
     const s = this.sale();
     return s && this.stkEnabled ? this.data.codBalanceDue(s) : 0;
   });
+
+  publicName(s: Sale): string {
+    return publicDisplayName(s.customerName);
+  }
+
+  maskedPhone(s: Sale): string {
+    return maskPhone(s.customerPhone);
+  }
+
+  area(s: Sale): string {
+    return publicArea(s.deliveryAddress);
+  }
+
+  riderFirstName(s: Sale): string {
+    return firstName(s.assignedDriverName);
+  }
 
   ngOnInit(): void {
     const token = this.route.snapshot.paramMap.get('token');

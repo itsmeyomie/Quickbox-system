@@ -157,7 +157,7 @@ async function createSale(
     paymentMethod: row.paymentMethod,
     scheduledDate: row.scheduledDate,
     notes: row.notes,
-    trackingToken: `trk-${id}`,
+    trackingToken: `trk-${crypto.randomUUID().replace(/-/g, '')}`,
     waybillPrinted: false,
     source,
     externalRef: row.externalRef,

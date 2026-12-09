@@ -255,10 +255,16 @@ describe('DataService money and workflow rules', () => {
       expect(last.by).not.toBe('user');
     });
 
-    xit('F-15: tracking tokens cannot be derived from the order id', () => {
-      const sale = makeSale({ cod: 100 });
-      expect(sale.trackingToken).not.toContain(sale.id);
-      expect(sale.trackingToken.length).toBeGreaterThanOrEqual(32);
+  });
+
+  describe('Tracking tokens (F-15 fixed)', () => {
+    it('cannot be derived from the order id and is long and unique', () => {
+      const a = makeSale({ cod: 100 });
+      const b = makeSale({ cod: 100 });
+      expect(a.trackingToken).not.toContain(a.id);
+      expect(a.trackingToken.length).toBeGreaterThanOrEqual(32);
+      expect(a.trackingToken).not.toBe(b.trackingToken);
+      expect(data.getSaleByToken(a.trackingToken)?.id).toBe(a.id);
     });
   });
 

@@ -126,7 +126,8 @@ async function createSale(
     paymentMethod: row.paymentMethod,
     scheduledDate: row.scheduledDate,
     notes: row.notes,
-    trackingToken: `trk-${id}`,
+    // 122 random bits: cannot be guessed or derived from the order id (F-15).
+    trackingToken: `trk-${crypto.randomUUID().replace(/-/g, '')}`,
     waybillPrinted: false,
     source,
     externalRef: row.externalRef,

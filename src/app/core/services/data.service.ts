@@ -209,7 +209,8 @@ export class DataService {
       paymentMethod: input.paymentMethod,
       scheduledDate: input.scheduledDate,
       notes: input.notes,
-      trackingToken: `trk-${id}`,
+      // 122 random bits: cannot be guessed or derived from the order id (F-15).
+      trackingToken: `trk-${crypto.randomUUID().replace(/-/g, '')}`,
       waybillPrinted: false,
       source: input.source ?? 'manual',
       externalRef: input.externalRef,
