@@ -1,4 +1,4 @@
-import { CurrencyPipe } from '@angular/common';
+import { SpacedCurrencyPipe as CurrencyPipe } from './spaced-currency.pipe';
 import { Component, inject, input, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';

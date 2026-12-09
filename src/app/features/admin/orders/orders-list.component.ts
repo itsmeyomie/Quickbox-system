@@ -1,4 +1,5 @@
-import { CurrencyPipe, DatePipe, KeyValuePipe } from '@angular/common';
+import { DatePipe, KeyValuePipe } from '@angular/common';
+import { SpacedCurrencyPipe as CurrencyPipe } from '../../../shared/spaced-currency.pipe';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';

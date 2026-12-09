@@ -61,3 +61,135 @@
     box-shadow: 0 14px 30px rgba(15, 23, 42, 0.1);
   }
 }
+
+.insights {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.card.panel {
+  background: var(--qbc-gloss-card);
+  border: 1px solid var(--qbc-line);
+  border-radius: 20px;
+  box-shadow: var(--qbc-shadow-card);
+  padding: 20px;
+  min-width: 0;
+
+  h3 {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 700;
+  }
+}
+
+.panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.panel-sub {
+  margin: 4px 0 0;
+  color: var(--qbc-muted);
+  font-size: 0.85rem;
+}
+
+.link {
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* Charts */
+.chart-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.chart-fill {
+  flex: 1;
+  min-height: 220px;
+}
+
+/* Lists */
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    border-top: 1px solid var(--qbc-line);
+    &:first-child {
+      border-top: 0;
+      padding-top: 0;
+    }
+  }
+}
+
+.row-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+  strong {
+    font-size: 0.9rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+.muted {
+  color: var(--qbc-muted);
+  font-size: 0.8rem;
+}
+
+.row-amount {
+  font-weight: 600;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.avatar-sm {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  color: var(--qbc-on-primary);
+  background: radial-gradient(circle at 30% 25%, var(--qbc-primary-hi), var(--qbc-primary) 55%, var(--qbc-primary-lo));
+  flex: none;
+}
+
+.load-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  background: #f1f5f9;
+  color: #475569;
+  &.busy {
+    background: var(--qbc-primary-light);
+    color: var(--qbc-primary-lo);
+  }
+}
+
+@media (max-width: 900px) {
+  .insights {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.card-grid {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}

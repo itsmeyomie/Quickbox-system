@@ -1,4 +1,5 @@
-import { CurrencyPipe, DatePipe, UpperCasePipe } from '@angular/common';
+import { DatePipe, UpperCasePipe } from '@angular/common';
+import { SpacedCurrencyPipe as CurrencyPipe } from '../../shared/spaced-currency.pipe';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { ActivatedRoute } from '@angular/router';

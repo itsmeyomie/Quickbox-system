@@ -36,6 +36,69 @@
   </div>
 </div>
 
+<section class="insights">
+  <div class="card panel chart-card">
+    <div class="panel-head">
+      <div>
+        <h3>Orders this week</h3>
+        <p class="panel-sub">{{ weekTotal() }} orders in the last 7 days</p>
+      </div>
+    </div>
+    <div class="chart-fill">
+      <qbc-column-chart [items]="barItems()" title="Orders per day" [height]="200" />
+    </div>
+  </div>
+
+  <div class="card panel donut-card">
+    <h3>Order status</h3>
+    <qbc-donut-chart [items]="sliceItems()" centreLabel="orders" title="Orders by status" />
+  </div>
+</section>
+
+<section class="insights second">
+  <div class="card panel">
+    <div class="panel-head">
+      <h3>Recent orders</h3>
+      <a class="link" routerLink="/admin/orders">View all</a>
+    </div>
+    <ul class="rows">
+      @for (o of recent(); track o.id) {
+        <li>
+          <div class="row-main">
+            <strong>{{ o.orderNumber }}</strong>
+            <span class="muted">{{ o.customerName }}</span>
+          </div>
+          <span class="row-amount">{{ o.codAmount | currency:'KES':'symbol-narrow':'1.0-0' }}</span>
+          <qbc-status-chip [status]="o.status" />
+        </li>
+      } @empty {
+        <li class="muted">No orders yet.</li>
+      }
+    </ul>
+  </div>
+
+  <div class="card panel">
+    <div class="panel-head">
+      <h3>Rider workload</h3>
+      <a class="link" routerLink="/admin/drivers">All riders</a>
+    </div>
+    <ul class="rows">
+      @for (r of riders(); track r.id) {
+        <li>
+          <span class="avatar-sm">{{ r.name.charAt(0) }}</span>
+          <div class="row-main">
+            <strong>{{ r.name }}</strong>
+            <span class="muted">{{ r.delivered }} delivered</span>
+          </div>
+          <span class="load-pill" [class.busy]="r.active > 0">{{ r.active }} open</span>
+        </li>
+      } @empty {
+        <li class="muted">No active riders.</li>
+      }
+    </ul>
+  </div>
+</section>
+
 <h2 class="section-heading">Quick actions</h2>
 <div class="quick-grid">
   <a class="quick-card" routerLink="/admin/orders/new">

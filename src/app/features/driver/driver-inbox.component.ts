@@ -1,4 +1,4 @@
-import { CurrencyPipe } from '@angular/common';
+import { SpacedCurrencyPipe as CurrencyPipe } from '../../shared/spaced-currency.pipe';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';

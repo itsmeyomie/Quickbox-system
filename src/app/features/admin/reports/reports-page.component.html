@@ -1,10 +1,52 @@
 <qbc-page-header
   title="Reports"
-  subtitle="Operational exports — PDF and Excel."
+  subtitle="Charts for the period you choose, plus PDF and Excel exports."
   [backLink]="'/admin/dashboard'"
   backLabel="← Dashboard"
 />
 
+<div class="range-bar" role="group" aria-label="Report period">
+  @for (r of ranges; track r.value) {
+    <button type="button" class="range-chip" [class.on]="range() === r.value" (click)="range.set(r.value)">{{ r.label }}</button>
+  }
+</div>
+
+<div class="kpis">
+  <div class="stat-card accent"><div class="label">Orders</div><div class="value">{{ total() }}</div></div>
+  <div class="stat-card"><div class="label">Delivered</div><div class="value">{{ delivered() }}</div></div>
+  <div class="stat-card"><div class="label">Delivery success</div><div class="value">{{ successRate() }}</div></div>
+  <div class="stat-card"><div class="label">COD value</div><div class="value">{{ kes(codValue()) }}</div></div>
+  <div class="stat-card"><div class="label">COD collected</div><div class="value">{{ kes(codCollected()) }}</div></div>
+</div>
+
+<section class="charts">
+  <div class="panel span-2">
+    <h3>Orders per day</h3>
+    <div class="chart-fill"><qbc-column-chart [items]="perDay()" title="Orders per day" [height]="240" /></div>
+  </div>
+  <div class="panel">
+    <h3>Orders by status</h3>
+    <qbc-donut-chart [items]="byStatus()" centreLabel="orders" title="Orders by status" />
+  </div>
+  <div class="panel">
+    <h3>COD value by merchant</h3>
+    <qbc-donut-chart [items]="codByMerchant()" centreLabel="COD" [format]="kes" title="COD by merchant" />
+  </div>
+  <div class="panel">
+    <h3>Busiest zones</h3>
+    <qbc-hbar-chart [items]="topZones()" title="Orders by zone" />
+  </div>
+  <div class="panel">
+    <h3>Delivered by rider</h3>
+    <qbc-hbar-chart [items]="deliveredByRider()" title="Delivered by rider" />
+  </div>
+  <div class="panel">
+    <h3>Failed delivery reasons</h3>
+    <qbc-donut-chart [items]="failureReasons()" centreLabel="failed" title="Failed delivery reasons" />
+  </div>
+</section>
+
+<h2 class="exports-title">Exports</h2>
 <div class="card-grid">
   <mat-card class="report-card">
     <h3>Orders export</h3>

@@ -56,6 +56,27 @@ $qbc-primary: mat.m2-define-palette($qbc-orange-palette, 500, 300, 700);
 $qbc-accent: mat.m2-define-palette($qbc-navy-palette, 600, 400, 800);
 $qbc-warn: mat.m2-define-palette(mat.$m2-red-palette);
 
+/* One type scale for the whole product: Inter for text, Urbanist for headings and big figures.
+   Letter-spacing is normal everywhere (Material's default tracking made form text look stretched). */
+$qbc-body: 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+$qbc-display: 'Urbanist', 'Inter', 'Segoe UI', sans-serif;
+$qbc-typography: mat.m2-define-typography-config(
+  $font-family: $qbc-body,
+  $headline-1: mat.m2-define-typography-level(48px, 56px, 700, $qbc-display, -0.02em),
+  $headline-2: mat.m2-define-typography-level(36px, 44px, 700, $qbc-display, -0.02em),
+  $headline-3: mat.m2-define-typography-level(30px, 38px, 700, $qbc-display, -0.02em),
+  $headline-4: mat.m2-define-typography-level(26px, 34px, 700, $qbc-display, -0.02em),
+  $headline-5: mat.m2-define-typography-level(22px, 30px, 700, $qbc-display, -0.01em),
+  $headline-6: mat.m2-define-typography-level(18px, 26px, 700, $qbc-display, -0.01em),
+  $subtitle-1: mat.m2-define-typography-level(16px, 24px, 500, $qbc-body, normal),
+  $subtitle-2: mat.m2-define-typography-level(14px, 22px, 600, $qbc-body, normal),
+  $body-1: mat.m2-define-typography-level(15px, 24px, 400, $qbc-body, normal),
+  $body-2: mat.m2-define-typography-level(14px, 20px, 400, $qbc-body, normal),
+  $caption: mat.m2-define-typography-level(12px, 16px, 400, $qbc-body, normal),
+  $button: mat.m2-define-typography-level(14px, 20px, 600, $qbc-body, normal),
+  $overline: mat.m2-define-typography-level(11px, 16px, 600, $qbc-body, 0.06em)
+);
+
 $qbc-theme: mat.m2-define-light-theme(
   (
     color: (
@@ -63,7 +84,7 @@ $qbc-theme: mat.m2-define-light-theme(
       accent: $qbc-accent,
       warn: $qbc-warn,
     ),
-    typography: mat.m2-define-typography-config(),
+    typography: $qbc-typography,
     density: 0,
   )
 );
@@ -109,6 +130,11 @@ body {
   margin: 0;
   font-family: 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   color: var(--qbc-ink);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
   background:
     radial-gradient(900px 500px at 85% -10%, color-mix(in srgb, var(--qbc-primary) 14%, transparent), transparent 60%),
     radial-gradient(700px 400px at -10% 110%, color-mix(in srgb, var(--qbc-primary) 10%, transparent), transparent 60%),
@@ -651,4 +677,47 @@ table.mat-mdc-table {
   border: 1px solid var(--qbc-line);
   border-radius: 20px;
   box-shadow: var(--qbc-shadow-card);
+}
+
+/* ---------- Typography details ---------- */
+/* Figures line up in columns and cards */
+table.mat-mdc-table,
+.stat-card .value,
+.cod,
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-card .value,
+.stat-card .label {
+  letter-spacing: normal;
+}
+
+h1,
+.page-title {
+  line-height: 1.15;
+}
+
+h2,
+h3 {
+  line-height: 1.25;
+}
+
+p {
+  line-height: 1.55;
+}
+
+code {
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 0.85em;
+}
+
+/* Inputs, selects and menus: normal tracking, consistent size */
+.mat-mdc-form-field,
+.mat-mdc-select,
+.mat-mdc-option,
+.mat-mdc-menu-item,
+.mdc-text-field__input,
+.mat-mdc-input-element {
+  letter-spacing: normal !important;
 }
