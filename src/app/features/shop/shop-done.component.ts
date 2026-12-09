@@ -4,7 +4,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { Sale } from '../../core/models';
-import { DataService } from '../../core/services/data.service';
+import { AsyncDataService } from '../../core/services/async-data.service';
 import { SHOP_ROUTES } from '../../core/shop/shop-routes.token';
 import { BrandLogoComponent } from '../../shared/brand-logo.component';
 import { environment } from '../../../environments/environment';
@@ -78,7 +78,7 @@ import { environment } from '../../../environments/environment';
 })
 export class ShopDoneComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
-  private readonly data = inject(DataService);
+  private readonly data = inject(AsyncDataService).api;
   readonly shopRoutes = inject(SHOP_ROUTES);
 
   readonly sales = signal<Sale[]>([]);
@@ -88,12 +88,12 @@ export class ShopDoneComponent implements OnInit {
   readonly digits = environment.currency.digitsInfo;
   readonly localeId = environment.locale.defaultBcp47;
 
-  ngOnInit(): void {
+  async ngOnInit(): Promise<void> {
     const raw = this.route.snapshot.queryParamMap.get('ids') ?? '';
     const ids = raw.split(',').map((s) => s.trim()).filter(Boolean);
-    const list = ids
-      .map((id) => this.data.getSale(id))
-      .filter((s): s is Sale => !!s);
+    const list = (await Promise.all(ids.map((id) => this.data.getSale(id)))).filter(
+      (s): s is Sale => !!s
+    );
     this.sales.set(list);
   }
 }

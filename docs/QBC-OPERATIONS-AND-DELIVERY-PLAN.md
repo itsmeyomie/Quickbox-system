@@ -511,6 +511,26 @@ See Part 5 for the design. In a SaaS product, **each tenant uses its own Tingg a
 
 ---
 
+### Phase N — Notifications, webhooks and live app updates (owner request, 9 December 2026)
+
+The owner wants three things on top of the rider and client apps: **push notifications**, **webhooks**, and **a way to update the Android app while someone is using it**.
+
+| ID | Pri | Task | Acceptance criteria |
+|----|-----|------|---------------------|
+| N-1 | P0 | **Notification service (one door).** A server-side service that decides who is told what (rider: new assignment, order changed or cancelled; customer: out for delivery, delivered, failed; merchant: delivered, remittance paid; admin: failed deliveries, quota warnings, licence changes) and sends by channel: push, SMS/WhatsApp, email. Each message is logged per tenant. | One event produces the right messages on the right channels; a failed channel is retried and logged |
+| N-2 | P0 | **Push notifications.** Web Push for the PWAs and Firebase Cloud Messaging for the Android app. Device tokens saved per user and per company, removed when they sign out or the token expires. Users can switch categories on or off. | A rider with the app closed gets a notification within seconds of an assignment; opting out stops it |
+| N-3 | P1 | **Webhooks (outgoing) — finish and harden.** The subscription screen and delivery log already exist in the demo. Make them real: signed requests (HMAC with a per-subscription secret), retries with back-off for 24 hours, a delivery log with replay, an event catalogue (order created, status changed, delivered, failed, remittance paid), and per-company limits. | A receiver can verify the signature; a down receiver gets retries; replay works |
+| N-4 | P1 | **Webhooks (incoming).** Keep the existing merchant order webhook; add Tingg payment callbacks to the same verified, idempotent entry point (see Phase 4). | Repeated or forged calls change nothing |
+| N-5 | P0 | **Live updates for the rider app (web part).** The rider and client apps are PWAs with a service worker. Each release is published with a version number. A running app checks for a new version in the background and, when one is ready, shows "Update available — Reload" (never reloads in the middle of a delivery form; applies on the next safe moment or when the rider taps). A server switch can **force** an update for a broken version. | Publish a new version while a test phone has the app open; the phone shows the prompt within minutes and runs the new version after reload; the forced update blocks the old one |
+| N-6 | P1 | **Android packaging.** Wrap the rider PWA as an Android app (Trusted Web Activity or Capacitor). Because the app loads our hosted web code, most updates need **no Play Store release**. Store releases are only needed for native changes (permissions, push plugin, icon). The app checks a minimum supported version from the server and asks to update from the Play Store when the native shell is too old. | A web change reaches installed phones without a store release; an old native shell is told to update |
+| N-7 | P1 | **Safe release process.** Staged rollout (for example 10% of riders first), a kill switch, and rollback to the previous version in one step. Database changes are backward compatible for one version, so riders on the old version do not break. | A bad release can be stopped and rolled back without losing data |
+| N-8 | P2 | **Offline queue for riders.** Delivery outcomes recorded without signal are stored on the phone and sent when the connection returns, with the original time. Pairs with N-5 so an update never discards the queue. | Airplane-mode delivery syncs correctly after an app update |
+
+**Notes**
+- Push needs Firebase Cloud Messaging and a server to send it, so the **Blaze plan** is required (already assumed for Cloud Functions).
+- SMS/WhatsApp sending needs a provider account (for example Africa's Talking) and costs money per message.
+- "Update while someone is using it": the safe pattern is *prompt, then apply at a calm moment*. Forcing a reload mid-delivery can lose typed cash amounts; N-8 protects against that.
+
 ## 5. Cellulant (Tingg) integration design
 
 ### 5.1 What Cellulant provides
@@ -608,6 +628,7 @@ Endpoints and checks:
 | 3P | Platform admin console (licences, clients, billing, on/off) | 4–6 weeks |
 | 4 | Cellulant integration | 2–3 weeks (depends on Tingg account approval time) |
 | 4R | Rider app | 4–6 weeks |
+| N | Notifications, webhooks, live app updates | 3-4 weeks (after the rider app exists) |
 | 4C | Client tracking app | 3–4 weeks |
 | 5 | Verification, pilot, handover | 1–2 weeks |
 
@@ -653,3 +674,5 @@ Endpoints and checks:
 **D-1 status (9 December 2026):** Done in part. `packages/data-core` holds the async ports (repositories, query/page/aggregate model, transactions, files, auth, realtime, usage meter, scheduler, capability flags), a reference memory adapter with all-or-nothing transactions, and a contract test list that every adapter must pass. It builds on its own (`npm run build:data-core`) with no Firebase, Supabase or Angular imports, and the Angular app compiles against it through the `@qbc/data-core` path. **Not done yet:** `functions/` does not import it yet, and the package does not yet contain the entity types (they still live in `src/app/core/models`). Both belong with D-2/D-6.
 
 **D-2 status (9 December 2026):** Started, not finished. Chosen route: an `AsyncDataService` bridge (`src/app/core/services/async-data.service.ts`) gives every `DataService` method as a Promise (business-rule errors become rejections), so screens can be migrated one page at a time while the app keeps working. Migrated so far: Remittances page and its preview dialog, Returns, Audit log, Driver inbox. About 41 other screens still call `DataService` synchronously. Final step, once every screen is migrated: make `IDataStore`/`DataService` internally async on top of `@qbc/data-core` and delete the bridge. 128 tests pass.
+
+**D-2 status update (9 December 2026, later):** All screens except Admin → Settings (a memory-database diagnostics page that is tied to the demo backend) now use the asynchronous bridge. Still on the synchronous `DataService`: five core services (`auth`, `communications`, `mpesa`, `print`, `shop-cart`). They must be converted before the data layer underneath can become truly async, and then the bridge can be removed. The app builds and 128 tests pass. The owner's new requirements (push notifications, webhooks, live Android updates) are recorded as Phase N.

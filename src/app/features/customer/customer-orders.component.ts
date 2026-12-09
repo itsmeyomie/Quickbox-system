@@ -9,7 +9,8 @@ import { MatInputModule } from '@angular/material/input';
 import { MatTableModule } from '@angular/material/table';
 import { PageHeaderComponent } from '../../shared/page-header.component';
 import { AuthService } from '../../core/services/auth.service';
-import { DataService } from '../../core/services/data.service';
+import { Sale } from '../../core/models';
+import { AsyncDataService } from '../../core/services/async-data.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { StatusChipComponent } from '../../shared/status-chip.component';
@@ -126,7 +127,7 @@ import { environment } from '../../../environments/environment';
 export class CustomerOrdersComponent {
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
-  private readonly data = inject(DataService);
+  private readonly data = inject(AsyncDataService).api;
   readonly i18n = inject(I18nService);
 
   readonly currencyCode = environment.currency.code;
@@ -145,10 +146,15 @@ export class CustomerOrdersComponent {
     search: [''],
   });
 
-  readonly rows = computed(() => {
+  private readonly allOrders = signal<Sale[]>([]);
+
+  constructor() {
     const phone = this.auth.user()?.customerPhone;
-    if (!phone) return [];
-    let list = this.data.findSalesForCustomerPhone(phone);
+    if (phone) void this.data.findSalesForCustomerPhone(phone).then((l) => this.allOrders.set(l));
+  }
+
+  readonly rows = computed(() => {
+    let list = this.allOrders();
     const from = this.filterFrom();
     const to = this.filterTo();
     const q = this.filterQ().trim().toLowerCase();

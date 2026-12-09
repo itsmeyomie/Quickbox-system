@@ -9,7 +9,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { SmsTemplate } from '../core/data/sms-templates';
 import { ContactContext, MessageChannel } from '../core/models';
 import { CommunicationsService } from '../core/services/communications.service';
-import { DataService } from '../core/services/data.service';
+import { AsyncDataService } from '../core/services/async-data.service';
 import { smsUri } from '../core/utils/phone.util';
 
 export interface SendMessageDialogData {
@@ -113,19 +113,19 @@ export class SendMessageDialogComponent {
   readonly data = inject<SendMessageDialogData>(MAT_DIALOG_DATA);
   private readonly fb = inject(FormBuilder);
   private readonly comms = inject(CommunicationsService);
-  private readonly dataSvc = inject(DataService);
+  private readonly dataSvc = inject(AsyncDataService).api;
 
   readonly form = this.fb.nonNullable.group({
     templateId: [''],
     body: [this.data.defaultBody ?? '', [Validators.required, Validators.maxLength(480)]],
   });
 
-  onTemplate(templateId: string): void {
+  async onTemplate(templateId: string): Promise<void> {
     if (!templateId) return;
     const t = this.data.templates.find((x) => x.id === templateId);
     if (!t) return;
     const sale = this.data.context.saleId
-      ? this.dataSvc.getSale(this.data.context.saleId)
+      ? await this.dataSvc.getSale(this.data.context.saleId)
       : undefined;
     this.form.patchValue({ body: this.comms.applyTemplate(t, this.data.context, sale) });
   }

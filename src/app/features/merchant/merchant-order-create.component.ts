@@ -6,7 +6,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { AuthService } from '../../core/services/auth.service';
-import { DataService } from '../../core/services/data.service';
+import { AsyncDataService } from '../../core/services/async-data.service';
 
 @Component({
   selector: 'qbc-merchant-order-create',
@@ -24,7 +24,7 @@ import { DataService } from '../../core/services/data.service';
 export class MerchantOrderCreateComponent {
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
-  private readonly data = inject(DataService);
+  private readonly data = inject(AsyncDataService).api;
   private readonly router = inject(Router);
   private readonly snack = inject(MatSnackBar);
 
@@ -40,12 +40,12 @@ export class MerchantOrderCreateComponent {
     scheduledDate: [new Date().toISOString().slice(0, 10)],
   });
 
-  submit(): void {
+  async submit(): Promise<void> {
     const merchantId = this.auth.user()?.merchantId;
     if (!merchantId || this.form.invalid) return;
     const v = this.form.getRawValue();
     const subtotal = v.quantity * v.unitPrice;
-    const sale = this.data.createSale({
+    const sale = await this.data.createSale({
       merchantId,
       customerName: v.customerName,
       customerPhone: v.customerPhone,

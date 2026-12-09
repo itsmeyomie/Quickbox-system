@@ -9,7 +9,7 @@ import { MatInputModule } from '@angular/material/input';
 import { FormsModule } from '@angular/forms';
 import { Product } from '../../core/models';
 import { SHOP_ROUTES } from '../../core/shop/shop-routes.token';
-import { DataService } from '../../core/services/data.service';
+import { AsyncDataService } from '../../core/services/async-data.service';
 import { ShopCartService } from '../../core/services/shop-cart.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
@@ -159,7 +159,7 @@ import { environment } from '../../../environments/environment';
   `,
 })
 export class ShopBrowseComponent implements OnInit {
-  private readonly data = inject(DataService);
+  private readonly data = inject(AsyncDataService).api;
   readonly cart = inject(ShopCartService);
   readonly shopRoutes = inject(SHOP_ROUTES);
   private readonly snack = inject(MatSnackBar);
@@ -173,12 +173,12 @@ export class ShopBrowseComponent implements OnInit {
   readonly digits = environment.currency.digitsInfo;
   readonly localeId = environment.locale.defaultBcp47;
 
-  ngOnInit(): void {
-    this.refresh();
+  async ngOnInit(): Promise<void> {
+    await this.refresh();
   }
 
-  refresh(): void {
-    const list = this.data.getShopCatalog();
+  async refresh(): Promise<void> {
+    const list = await this.data.getShopCatalog();
     this.rows.set(list);
     for (const r of list) {
       if (this.qty[r.product.id] == null) this.qty[r.product.id] = 1;

@@ -6,7 +6,6 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { environment } from '../../environments/environment';
-import { DataService } from '../core/services/data.service';
 import { MpesaService } from '../core/services/mpesa.service';
 import { I18nService } from '../core/i18n/i18n.service';
 import { TranslatePipe } from '../core/i18n/translate.pipe';
@@ -80,7 +79,6 @@ import { TranslatePipe } from '../core/i18n/translate.pipe';
 export class MpesaStkPanelComponent {
   private readonly fb = inject(FormBuilder);
   readonly mpesa = inject(MpesaService);
-  private readonly data = inject(DataService);
   private readonly snack = inject(MatSnackBar);
   readonly i18n = inject(I18nService);
 

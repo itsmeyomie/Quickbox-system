@@ -4,8 +4,9 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { PageHeaderComponent } from '../../shared/page-header.component';
+import { codBalanceDue } from '../../core/utils/money.util';
 import { AuthService } from '../../core/services/auth.service';
-import { DataService } from '../../core/services/data.service';
+import { AsyncDataService } from '../../core/services/async-data.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { SALE_STATUS_LABELS, Sale } from '../../core/models';
@@ -96,7 +97,7 @@ import { environment } from '../../../environments/environment';
 export class CustomerOrderDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
-  private readonly data = inject(DataService);
+  private readonly data = inject(AsyncDataService).api;
   private readonly auth = inject(AuthService);
   readonly i18n = inject(I18nService);
 
@@ -110,10 +111,10 @@ export class CustomerOrderDetailComponent implements OnInit {
 
   readonly codDue = computed(() => {
     const s = this.sale();
-    return s ? this.data.codBalanceDue(s) : 0;
+    return s ? codBalanceDue(s) : 0;
   });
 
-  ngOnInit(): void {
+  async ngOnInit(): Promise<void> {
     const phone = this.auth.user()?.customerPhone;
     if (!phone) {
       void this.router.navigate(['/login'], { queryParams: { portal: 'customer' } });
@@ -124,7 +125,7 @@ export class CustomerOrderDetailComponent implements OnInit {
       void this.router.navigate(['/customer', 'orders']);
       return;
     }
-    const s = this.data.getSale(id);
+    const s = await this.data.getSale(id);
     if (!s || normalizePhone(s.customerPhone) !== normalizePhone(phone)) {
       this.sale.set(null);
       return;

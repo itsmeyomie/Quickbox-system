@@ -28,7 +28,7 @@ import { BulkApiService, generateWebhookSecret } from '../../core/services/bulk-
 
 import { BulkOrderImportService } from '../../core/services/bulk-order-import.service';
 
-import { DataService } from '../../core/services/data.service';
+import { AsyncDataService } from '../../core/services/async-data.service';
 
 import { GoogleSheetsService } from '../../core/services/google-sheets.service';
 
@@ -96,7 +96,7 @@ export class MerchantOrdersImportComponent implements OnInit {
 
   private readonly bulkApi = inject(BulkApiService);
 
-  private readonly data = inject(DataService);
+  private readonly data = inject(AsyncDataService).api;
 
   private readonly sheets = inject(GoogleSheetsService);
 
@@ -148,9 +148,9 @@ export class MerchantOrdersImportComponent implements OnInit {
 
 
 
-  ngOnInit(): void {
+  async ngOnInit(): Promise<void> {
 
-    const cfg = this.data.getMerchantSheetIntegration(this.merchantId);
+    const cfg = await this.data.getMerchantSheetIntegration(this.merchantId);
 
     if (cfg) {
 
@@ -240,7 +240,7 @@ export class MerchantOrdersImportComponent implements OnInit {
 
     }
 
-    const secret = this.ensureWebhookSecret();
+    const secret = await this.ensureWebhookSecret();
 
     try {
 
@@ -321,7 +321,7 @@ export class MerchantOrdersImportComponent implements OnInit {
 
 
 
-  saveSheetConfig(): void {
+  async saveSheetConfig(): Promise<void> {
 
     const config = this.getSheetConfig();
 
@@ -333,7 +333,7 @@ export class MerchantOrdersImportComponent implements OnInit {
 
     }
 
-    this.data.saveMerchantSheetIntegration(this.merchantId, config);
+    await this.data.saveMerchantSheetIntegration(this.merchantId, config);
 
     this.snack.open('Google Sheet settings saved', 'OK', { duration: 2500 });
 
@@ -369,7 +369,7 @@ export class MerchantOrdersImportComponent implements OnInit {
 
       }
 
-      this.data.saveMerchantSheetIntegration(this.merchantId, config);
+      await this.data.saveMerchantSheetIntegration(this.merchantId, config);
 
       const result = await this.bulk.syncFromGoogleSheet(this.merchantId, config);
 
@@ -437,7 +437,7 @@ export class MerchantOrdersImportComponent implements OnInit {
 
 
 
-  private ensureWebhookSecret(): string | undefined {
+  private async ensureWebhookSecret(): Promise<string | undefined> {
 
     let secret = this.sheetForm.controls.webhookSecret.value.trim();
 
@@ -447,7 +447,7 @@ export class MerchantOrdersImportComponent implements OnInit {
 
       this.sheetForm.patchValue({ webhookSecret: secret });
 
-      this.data.saveMerchantSheetIntegration(this.merchantId, {
+      await this.data.saveMerchantSheetIntegration(this.merchantId, {
 
         ...this.getSheetConfig(),
 
