@@ -185,10 +185,10 @@ export class ShopBrowseComponent implements OnInit {
     }
   }
 
-  add(product: Product, maxAvail: number): void {
+  async add(product: Product, maxAvail: number): Promise<void> {
     const raw = this.qty[product.id] ?? 1;
     const qty = Math.min(Math.max(1, Math.floor(Number(raw)) || 1), maxAvail);
-    const r = this.cart.add(product, qty);
+    const r = await this.cart.add(product, qty);
     if (r.ok) {
       this.snack.open(`Added ${qty} × ${product.name}`, 'OK', { duration: 2000 });
     } else {

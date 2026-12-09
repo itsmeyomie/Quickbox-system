@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { environment } from '../../../environments/environment';
-import { DataService } from './data.service';
+import { AsyncDataService } from './async-data.service';
 
 export interface StkPushResponse {
   ok?: boolean;
@@ -14,7 +14,7 @@ export interface StkPushResponse {
 
 @Injectable({ providedIn: 'root' })
 export class MpesaService {
-  private readonly data = inject(DataService);
+  private readonly data = inject(AsyncDataService).api;
 
   get stkUiEnabled(): boolean {
     return environment.mpesa.stkUiEnabled;
@@ -39,7 +39,7 @@ export class MpesaService {
     const desc = (params.transactionDesc ?? 'COD').slice(0, 13);
 
     if (!this.apiConfigured()) {
-      this.data.recordMpesaPaymentAttempt(params.saleId, {
+      await this.data.recordMpesaPaymentAttempt(params.saleId, {
         type: 'mpesa_stk',
         amount,
         phone,
@@ -59,7 +59,7 @@ export class MpesaService {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          orgId: this.data.getOrg().id,
+          orgId: (await this.data.getOrg()).id,
           saleId: params.saleId,
           phone,
           amount,
@@ -68,7 +68,7 @@ export class MpesaService {
       });
       const json = (await res.json()) as StkPushResponse & { error?: string };
       if (!res.ok) {
-        this.data.recordMpesaPaymentAttempt(params.saleId, {
+        await this.data.recordMpesaPaymentAttempt(params.saleId, {
           type: 'mpesa_stk',
           amount,
           phone,
@@ -79,7 +79,7 @@ export class MpesaService {
       }
 
       if (json.demo) {
-        this.data.recordMpesaPaymentAttempt(params.saleId, {
+        await this.data.recordMpesaPaymentAttempt(params.saleId, {
           type: 'mpesa_stk',
           amount,
           phone,
@@ -92,7 +92,7 @@ export class MpesaService {
       const code = json.ResponseCode;
       const ok = code === 0 || code === '0';
       if (ok && json.CheckoutRequestID) {
-        this.data.recordMpesaPaymentAttempt(params.saleId, {
+        await this.data.recordMpesaPaymentAttempt(params.saleId, {
           type: 'mpesa_stk',
           amount,
           phone,
@@ -101,7 +101,7 @@ export class MpesaService {
           merchantRequestId: json.MerchantRequestID,
         });
       } else if (!ok) {
-        this.data.recordMpesaPaymentAttempt(params.saleId, {
+        await this.data.recordMpesaPaymentAttempt(params.saleId, {
           type: 'mpesa_stk',
           amount,
           phone,

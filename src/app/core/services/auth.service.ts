@@ -2,21 +2,21 @@ import { inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { DEMO_PASSWORD, DEMO_USERS } from '../data/demo-data';
 import { Portal, UserProfile } from '../models';
-import { DataService } from './data.service';
+import { AsyncDataService } from './async-data.service';
 import { environment } from '../../../environments/environment';
 
 const SESSION_KEY = 'qbc_session';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
-  private readonly data = inject(DataService);
+  private readonly data = inject(AsyncDataService).api;
   readonly user = signal<UserProfile | null>(null);
   readonly loading = signal(true);
 
   constructor(private readonly router: Router) {
     this.restoreSession();
     // Status and money changes in DataService record who made them.
-    this.data.setActorProvider(() => this.user()?.displayName ?? 'system');
+    void this.data.setActorProvider(() => this.user()?.displayName ?? 'system');
   }
 
   private restoreSession(): void {
@@ -37,7 +37,7 @@ export class AuthService {
 
   async login(email: string, password: string, portal: Portal): Promise<boolean> {
     if (this.useDemoAuth()) {
-      const dynamic = this.data.authenticatePortalUser(email, password, portal);
+      const dynamic = await this.data.authenticatePortalUser(email, password, portal);
       if (dynamic) {
         this.setSession(dynamic);
         return true;

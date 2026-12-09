@@ -1,5 +1,5 @@
 import { CurrencyPipe, DatePipe, UpperCasePipe } from '@angular/common';
-import { AfterViewInit, Component, inject, OnInit, signal, computed } from '@angular/core';
+import { Component, inject, OnInit, signal, computed } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
@@ -16,7 +16,7 @@ import { BrandLogoComponent } from '../../shared/brand-logo.component';
   templateUrl: './dispatch-list-print.component.html',
   styleUrl: './print-documents.scss',
 })
-export class DispatchListPrintComponent implements OnInit, AfterViewInit {
+export class DispatchListPrintComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly print = inject(PrintService);
   private readonly snack = inject(MatSnackBar);
@@ -31,19 +31,17 @@ export class DispatchListPrintComponent implements OnInit, AfterViewInit {
     this.sales().reduce((sum, s) => sum + (s.codAmount ?? 0), 0)
   );
 
-  ngOnInit(): void {
+  async ngOnInit(): Promise<void> {
     const id = this.route.snapshot.paramMap.get('dispatchId')!;
-    const resolved = this.print.resolveDispatch(id);
+    const resolved = await this.print.resolveDispatch(id);
     if (resolved) {
       this.dispatch.set(resolved.dispatch);
       this.sales.set(resolved.sales);
     }
     this.autoPrint.set(this.route.snapshot.queryParamMap.get('autoprint') === '1');
-  }
-
-  ngAfterViewInit(): void {
+    // Print only after the data has loaded and rendered.
     if (this.autoPrint() && this.dispatch()) {
-      setTimeout(() => window.print(), 400);
+      setTimeout(() => window.print(), 600);
     }
   }
 
@@ -65,18 +63,18 @@ export class DispatchListPrintComponent implements OnInit, AfterViewInit {
     this.print.openWaybills(d.saleIds, { autoPrint: true });
   }
 
-  downloadPdf(): void {
+  async downloadPdf(): Promise<void> {
     const d = this.dispatch();
     if (!d) return;
-    if (this.print.downloadDispatchPdf(d.id)) {
+    if (await this.print.downloadDispatchPdf(d.id)) {
       this.snack.open('Dispatch PDF downloaded', 'OK', { duration: 2500 });
     }
   }
 
-  downloadExcel(): void {
+  async downloadExcel(): Promise<void> {
     const d = this.dispatch();
     if (!d) return;
-    if (this.print.downloadDispatchExcel(d.id)) {
+    if (await this.print.downloadDispatchExcel(d.id)) {
       this.snack.open('Dispatch Excel downloaded', 'OK', { duration: 2500 });
     }
   }

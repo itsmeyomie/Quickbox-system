@@ -226,7 +226,7 @@ export class ShopCheckoutComponent implements OnInit {
     }
   }
 
-  submit(): void {
+  async submit(): Promise<void> {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -235,7 +235,7 @@ export class ShopCheckoutComponent implements OnInit {
     this.error.set('');
     try {
       const v = this.form.getRawValue();
-      const sales = this.cart.placeOrder({
+      const sales = await this.cart.placeOrder({
         customerName: v.customerName,
         customerPhone: v.customerPhone,
         addressLine1: v.addressLine1,

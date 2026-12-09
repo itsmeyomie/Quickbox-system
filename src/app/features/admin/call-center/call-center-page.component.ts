@@ -120,7 +120,7 @@ export class CallCenterPageComponent implements OnInit {
       this.quickContact.markAllAsTouched();
       return;
     }
-    this.comms.placeCall(this.quickContext());
+    void this.comms.placeCall(this.quickContext());
   }
 
   quickMessage(): void {
@@ -128,7 +128,7 @@ export class CallCenterPageComponent implements OnInit {
       this.quickContact.markAllAsTouched();
       return;
     }
-    this.comms.openSendMessageDialog(this.quickContext(), { onComplete: () => void this.refresh() });
+    void this.comms.openSendMessageDialog(this.quickContext(), { onComplete: () => void this.refresh() });
   }
 
   async submitLog(): Promise<void> {

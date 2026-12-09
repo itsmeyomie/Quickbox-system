@@ -1,6 +1,6 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { Product, LineItem, Sale } from '../models';
-import { DataService } from './data.service';
+import { AsyncDataService } from './async-data.service';
 
 const STORAGE_KEY = 'qbc_shop_cart_v1';
 
@@ -27,7 +27,7 @@ export interface ShopCheckoutInput {
 
 @Injectable({ providedIn: 'root' })
 export class ShopCartService {
-  private readonly data = inject(DataService);
+  private readonly data = inject(AsyncDataService).api;
   readonly lines = signal<ShopCartLine[]>([]);
 
   constructor() {
@@ -42,27 +42,41 @@ export class ShopCartService {
     this.lines().reduce((sum, line) => sum + line.quantity * line.unitPrice, 0)
   );
 
+  /** Last known availability per product; refreshed by `loadAvailability` and before every change. */
+  private readonly availability = signal<Record<string, number>>({});
+
   availableForProduct(productId: string): number {
-    return Math.max(
+    return this.availability()[productId] ?? 0;
+  }
+
+  async fetchAvailable(productId: string): Promise<number> {
+    const avail = Math.max(
       0,
-      this.data.getTotalStockByProduct(productId) - this.data.getTotalReservedByProduct(productId)
+      (await this.data.getTotalStockByProduct(productId)) -
+        (await this.data.getTotalReservedByProduct(productId))
     );
+    this.availability.update((m) => ({ ...m, [productId]: avail }));
+    return avail;
+  }
+
+  async loadAvailability(): Promise<void> {
+    for (const l of this.lines()) await this.fetchAvailable(l.productId);
   }
 
   quantityInCart(productId: string): number {
     return this.lines().find((l) => l.productId === productId)?.quantity ?? 0;
   }
 
-  add(product: Product, qty: number): { ok: boolean; message?: string } {
+  async add(product: Product, qty: number): Promise<{ ok: boolean; message?: string }> {
     if (qty < 1) return { ok: false, message: 'Invalid quantity' };
     const merchantId =
-      product.merchantId?.trim() || this.data.getMerchants().find((m) => m.active)?.id;
+      product.merchantId?.trim() || (await this.data.getMerchants()).find((m) => m.active)?.id;
     if (!merchantId) return { ok: false, message: 'Product is not linked to a merchant' };
 
     const unitPrice = product.unitPrice ?? 0;
     if (unitPrice <= 0) return { ok: false, message: 'This product is not listed for sale online' };
 
-    const avail = this.availableForProduct(product.id);
+    const avail = await this.fetchAvailable(product.id);
     const current = this.quantityInCart(product.id);
     if (current + qty > avail) {
       return { ok: false, message: avail <= 0 ? 'Out of stock' : `Only ${avail} available` };
@@ -88,12 +102,15 @@ export class ShopCartService {
     return { ok: true };
   }
 
-  setQuantity(productId: string, quantity: number): { ok: boolean; message?: string } {
+  async setQuantity(
+    productId: string,
+    quantity: number
+  ): Promise<{ ok: boolean; message?: string }> {
     if (quantity < 1) {
       this.remove(productId);
       return { ok: true };
     }
-    const avail = this.availableForProduct(productId);
+    const avail = await this.fetchAvailable(productId);
     if (quantity > avail) return { ok: false, message: `Only ${avail} available` };
     const next = this.lines().map((l) => (l.productId === productId ? { ...l, quantity } : l));
     this.lines.set(next);
@@ -112,7 +129,7 @@ export class ShopCartService {
   }
 
   /** Creates one sale per merchant in the cart; splits delivery fee evenly (rounded up). Clears cart on success. */
-  placeOrder(input: ShopCheckoutInput): Sale[] {
+  async placeOrder(input: ShopCheckoutInput): Promise<Sale[]> {
     const lines = this.lines();
     if (!lines.length) {
       throw new Error('Your cart is empty');
@@ -137,7 +154,7 @@ export class ShopCartService {
       const subtotal = items.reduce((s, i) => s + i.quantity * i.unitPrice, 0);
       const codAmount = input.paymentMethod === 'cod' ? subtotal : 0;
       sales.push(
-        this.data.createSale({
+        await this.data.createSale({
           merchantId,
           customerName: input.customerName.trim(),
           customerPhone: input.customerPhone.trim(),

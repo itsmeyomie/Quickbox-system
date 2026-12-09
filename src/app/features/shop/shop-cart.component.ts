@@ -169,6 +169,7 @@ export class ShopCartComponent implements OnInit {
   qtyDraft: Record<string, number> = {};
 
   ngOnInit(): void {
+    void this.cart.loadAvailability();
     this.syncDrafts();
     this.router.events
       .pipe(
@@ -184,9 +185,9 @@ export class ShopCartComponent implements OnInit {
     }
   }
 
-  applyQty(productId: string): void {
+  async applyQty(productId: string): Promise<void> {
     const v = Math.floor(Number(this.qtyDraft[productId]) || 1);
-    const r = this.cart.setQuantity(productId, v);
+    const r = await this.cart.setQuantity(productId, v);
     if (!r.ok) {
       this.snack.open(r.message ?? 'Invalid quantity', 'OK', { duration: 3000 });
     }

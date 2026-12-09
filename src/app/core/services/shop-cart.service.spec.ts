@@ -17,25 +17,25 @@ describe('ShopCartService', () => {
     cart.clear();
   });
 
-  it('adds product to cart', () => {
+  it('adds product to cart', async () => {
     const product = DEMO_PRODUCTS[0];
-    const result = cart.add(product, 1);
+    const result = await cart.add(product, 1);
     expect(result.ok).toBeTrue();
     expect(cart.totalQuantity()).toBe(1);
     expect(cart.subtotal()).toBe(product.unitPrice!);
   });
 
-  it('rejects product without price', () => {
+  it('rejects product without price', async () => {
     const product = { ...DEMO_PRODUCTS[0], unitPrice: 0 };
-    const result = cart.add(product, 1);
+    const result = await cart.add(product, 1);
     expect(result.ok).toBeFalse();
   });
 
-  it('places order and clears cart', () => {
+  it('places order and clears cart', async () => {
     const product = DEMO_PRODUCTS[0];
-    cart.add(product, 2);
+    await cart.add(product, 2);
     const before = data.getSales().length;
-    const sales = cart.placeOrder({
+    const sales = await cart.placeOrder({
       customerName: 'Shop Customer',
       customerPhone: '0711222333',
       addressLine1: 'Ngong Rd',
@@ -49,10 +49,10 @@ describe('ShopCartService', () => {
     expect(cart.lines().length).toBe(0);
   });
 
-  it('splits delivery fee across merchants', () => {
-    cart.add(DEMO_PRODUCTS[0], 1);
-    cart.add(DEMO_PRODUCTS[2], 1);
-    const sales = cart.placeOrder({
+  it('splits delivery fee across merchants', async () => {
+    await cart.add(DEMO_PRODUCTS[0], 1);
+    await cart.add(DEMO_PRODUCTS[2], 1);
+    const sales = await cart.placeOrder({
       customerName: 'Multi',
       customerPhone: '0711000000',
       addressLine1: 'A',

@@ -1,10 +1,10 @@
 import { Injectable, inject } from '@angular/core';
-import { DataService } from './data.service';
+import { AsyncDataService } from './async-data.service';
 import { ExportService } from './export.service';
 
 @Injectable({ providedIn: 'root' })
 export class PrintService {
-  private readonly data = inject(DataService);
+  private readonly data = inject(AsyncDataService).api;
   private readonly export = inject(ExportService);
 
   openWaybills(
@@ -13,7 +13,7 @@ export class PrintService {
   ): void {
     if (!saleIds.length) return;
     if (options?.markPrinted !== false) {
-      saleIds.forEach((id) => this.data.markWaybillPrinted(id));
+      void Promise.all(saleIds.map((id) => this.data.markWaybillPrinted(id)));
     }
     const portal = options?.portal ?? 'admin';
     const q = new URLSearchParams({ ids: saleIds.join(',') });
@@ -26,50 +26,52 @@ export class PrintService {
     window.open(`/admin/print/dispatch/${dispatchId}${q}`, '_blank', 'noopener');
   }
 
-  resolveSales(ids: string[]) {
-    return ids.map((id) => this.data.getSale(id)).filter((s): s is NonNullable<typeof s> => !!s);
+  async resolveSales(ids: string[]) {
+    return (await Promise.all(ids.map((id) => this.data.getSale(id)))).filter(
+      (s): s is NonNullable<typeof s> => !!s
+    );
   }
 
-  resolveDispatch(dispatchId: string) {
-    const dispatch = this.data.getDispatch(dispatchId);
+  async resolveDispatch(dispatchId: string) {
+    const dispatch = await this.data.getDispatch(dispatchId);
     if (!dispatch) return null;
-    const sales = dispatch.saleIds
-      .map((id) => this.data.getSale(id))
-      .filter((s): s is NonNullable<typeof s> => !!s);
+    const sales = (await Promise.all(dispatch.saleIds.map((id) => this.data.getSale(id)))).filter(
+      (s): s is NonNullable<typeof s> => !!s
+    );
     return { dispatch, sales };
   }
 
   async downloadWaybillsPdf(saleIds: string[], markPrinted = true): Promise<number> {
-    const sales = this.resolveSales(saleIds);
+    const sales = await this.resolveSales(saleIds);
     if (!sales.length) return 0;
     await this.export.downloadWaybillsPdf(sales);
-    if (markPrinted) saleIds.forEach((id) => this.data.markWaybillPrinted(id));
+    if (markPrinted) await Promise.all(saleIds.map((id) => this.data.markWaybillPrinted(id)));
     return sales.length;
   }
 
-  downloadDispatchPdf(dispatchId: string): boolean {
-    const resolved = this.resolveDispatch(dispatchId);
+  async downloadDispatchPdf(dispatchId: string): Promise<boolean> {
+    const resolved = await this.resolveDispatch(dispatchId);
     if (!resolved) return false;
     this.export.downloadDispatchPdf(resolved.dispatch, resolved.sales);
     return true;
   }
 
-  downloadDispatchExcel(dispatchId: string): boolean {
-    const resolved = this.resolveDispatch(dispatchId);
+  async downloadDispatchExcel(dispatchId: string): Promise<boolean> {
+    const resolved = await this.resolveDispatch(dispatchId);
     if (!resolved) return false;
     this.export.downloadDispatchExcel(resolved.dispatch, resolved.sales);
     return true;
   }
 
-  downloadZoneCountsPdf(saleIds: string[], title: string): boolean {
-    const sales = this.resolveSales(saleIds);
+  async downloadZoneCountsPdf(saleIds: string[], title: string): Promise<boolean> {
+    const sales = await this.resolveSales(saleIds);
     if (!sales.length) return false;
     this.export.downloadZoneCountsPdf(sales, title);
     return true;
   }
 
-  downloadDispatchZoneCountsPdf(dispatchId: string): boolean {
-    const resolved = this.resolveDispatch(dispatchId);
+  async downloadDispatchZoneCountsPdf(dispatchId: string): Promise<boolean> {
+    const resolved = await this.resolveDispatch(dispatchId);
     if (!resolved) return false;
     this.export.downloadZoneCountsPdf(
       resolved.sales,

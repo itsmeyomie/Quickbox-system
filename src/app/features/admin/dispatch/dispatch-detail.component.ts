@@ -120,26 +120,26 @@ export class DispatchDetailComponent implements OnInit {
     this.print.openDispatchList(d.id, { autoPrint: true });
   }
 
-  downloadPdf(): void {
+  async downloadPdf(): Promise<void> {
     const d = this.dispatch();
     if (!d) return;
-    if (this.print.downloadDispatchPdf(d.id)) {
+    if (await this.print.downloadDispatchPdf(d.id)) {
       this.snack.open('Dispatch PDF downloaded', 'OK', { duration: 2500 });
     }
   }
 
-  downloadExcel(): void {
+  async downloadExcel(): Promise<void> {
     const d = this.dispatch();
     if (!d) return;
-    if (this.print.downloadDispatchExcel(d.id)) {
+    if (await this.print.downloadDispatchExcel(d.id)) {
       this.snack.open('Dispatch Excel downloaded', 'OK', { duration: 2500 });
     }
   }
 
-  zoneCountsPdf(): void {
+  async zoneCountsPdf(): Promise<void> {
     const d = this.dispatch();
     if (!d) return;
-    if (this.print.downloadDispatchZoneCountsPdf(d.id)) {
+    if (await this.print.downloadDispatchZoneCountsPdf(d.id)) {
       this.snack.open('Zone counts PDF downloaded', 'OK', { duration: 2500 });
     }
   }

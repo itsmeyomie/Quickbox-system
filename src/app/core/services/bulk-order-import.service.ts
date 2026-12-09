@@ -1,9 +1,9 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { BulkImportResult, BulkOrderRow } from '../data/bulk-order.types';
 import { MerchantSheetIntegration, Sale } from '../models';
 import { BulkApiService } from './bulk-api.service';
 import { CsvOrderParserService } from './csv-order-parser.service';
-import { DataService } from './data.service';
+import { AsyncDataService } from './async-data.service';
 import { GoogleSheetsService } from './google-sheets.service';
 
 @Injectable({ providedIn: 'root' })
@@ -11,20 +11,21 @@ export class BulkOrderImportService {
   constructor(
     private readonly csv: CsvOrderParserService,
     private readonly sheets: GoogleSheetsService,
-    private readonly data: DataService,
     private readonly bulkApi: BulkApiService
   ) {}
+
+  private readonly data = inject(AsyncDataService).api;
 
   parseCsv(csvText: string) {
     return this.csv.parse(csvText);
   }
 
-  importRows(
+  async importRows(
     merchantId: string,
     rows: BulkOrderRow[],
     source: 'csv' | 'google_sheet'
-  ): BulkImportResult {
-    return this.importRowsLocal(merchantId, rows, source);
+  ): Promise<BulkImportResult> {
+    return await this.importRowsLocal(merchantId, rows, source);
   }
 
   async importRowsAsync(
@@ -36,7 +37,7 @@ export class BulkOrderImportService {
     if (this.bulkApi.enabled && webhookSecret) {
       return this.bulkApi.importRows(merchantId, rows, webhookSecret);
     }
-    return this.importRowsLocal(merchantId, rows, source);
+    return await this.importRowsLocal(merchantId, rows, source);
   }
 
   async importCsvAsync(
@@ -52,7 +53,7 @@ export class BulkOrderImportService {
     if (errors.length && !rows.length) {
       throw new Error(errors.join('; '));
     }
-    return this.importRowsLocal(merchantId, rows, source);
+    return await this.importRowsLocal(merchantId, rows, source);
   }
 
   async syncFromGoogleSheet(
@@ -62,7 +63,7 @@ export class BulkOrderImportService {
     const secret = config.webhookSecret?.trim();
     if (this.bulkApi.enabled && secret) {
       const result = await this.bulkApi.syncSheet(merchantId, secret);
-      this.data.saveMerchantSheetIntegration(merchantId, {
+      await this.data.saveMerchantSheetIntegration(merchantId, {
         ...config,
         lastSyncAt: new Date().toISOString(),
         lastSyncImported: result.imported,
@@ -76,8 +77,8 @@ export class BulkOrderImportService {
     if (errors.length && !rows.length) {
       throw new Error(errors.join('; '));
     }
-    const result = this.importRowsLocal(merchantId, rows, 'google_sheet');
-    this.data.saveMerchantSheetIntegration(merchantId, {
+    const result = await this.importRowsLocal(merchantId, rows, 'google_sheet');
+    await this.data.saveMerchantSheetIntegration(merchantId, {
       ...config,
       lastSyncAt: new Date().toISOString(),
       lastSyncImported: result.imported,
@@ -85,20 +86,20 @@ export class BulkOrderImportService {
     return result;
   }
 
-  private importRowsLocal(
+  private async importRowsLocal(
     merchantId: string,
     rows: BulkOrderRow[],
     source: 'csv' | 'google_sheet'
-  ): BulkImportResult {
+  ): Promise<BulkImportResult> {
     const result: BulkImportResult = { imported: 0, updated: 0, skipped: 0, failed: 0, rows: [] };
-    const existing = this.data.getSales({ merchantId });
+    const existing = await this.data.getSales({ merchantId });
 
     for (const row of rows) {
       if (row.externalRef) {
         const prior = this.findByExternalRef(existing, merchantId, row.externalRef);
         if (prior) {
           if (prior.status !== row.status) {
-            this.data.applyImportedSaleStatus(prior.id, row.status, `Sheet status → ${row.status}`);
+            await this.data.applyImportedSaleStatus(prior.id, row.status, `Sheet status → ${row.status}`);
             result.updated++;
             result.rows.push({
               rowNumber: row.rowNumber,
@@ -114,7 +115,7 @@ export class BulkOrderImportService {
       }
 
       try {
-        const sale = this.data.createSale({
+        const sale = await this.data.createSale({
           merchantId,
           customerName: row.customerName,
           customerPhone: row.customerPhone,

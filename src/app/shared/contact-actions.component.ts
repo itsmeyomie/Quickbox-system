@@ -92,12 +92,12 @@ export class ContactActionsComponent {
   call(event: Event): void {
     event.preventDefault();
     event.stopPropagation();
-    this.comms.placeCall(this.context());
+    void this.comms.placeCall(this.context());
   }
 
   message(event: Event): void {
     event.preventDefault();
     event.stopPropagation();
-    this.comms.openSendMessageDialog(this.context());
+    void this.comms.openSendMessageDialog(this.context());
   }
 }

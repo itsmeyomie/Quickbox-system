@@ -5,7 +5,7 @@ import { SMS_TEMPLATES, SmsTemplate } from '../data/sms-templates';
 import { ContactContext, MessageChannel, MessageRecord, Sale } from '../models';
 import { openWhatsApp, whatsappChatUrl } from '../utils/phone.util';
 import { AuthService } from './auth.service';
-import { DataService } from './data.service';
+import { AsyncDataService } from './async-data.service';
 import {
   SendMessageDialogComponent,
   SendMessageDialogData,
@@ -14,7 +14,7 @@ import {
 
 @Injectable({ providedIn: 'root' })
 export class CommunicationsService {
-  private readonly data = inject(DataService);
+  private readonly data = inject(AsyncDataService).api;
   private readonly auth = inject(AuthService);
   private readonly dialog = inject(MatDialog);
   private readonly snack = inject(MatSnackBar);
@@ -29,7 +29,7 @@ export class CommunicationsService {
    * Opens the customer in WhatsApp (chat screen — tap the phone icon there to voice-call).
    * Logs the attempt in QuickBox.
    */
-  placeCall(ctx: ContactContext, disposition: CallDispositionQuick = 'callback'): void {
+  async placeCall(ctx: ContactContext, disposition: CallDispositionQuick = 'callback'): Promise<void> {
     const phone = ctx.phone?.trim();
     if (!phone) {
       this.snack.open('No phone number', 'Dismiss', { duration: 3000 });
@@ -39,7 +39,7 @@ export class CommunicationsService {
       this.snack.open('Invalid phone number for WhatsApp', 'Dismiss', { duration: 4000 });
       return;
     }
-    this.data.logCall({
+    await this.data.logCall({
       customerPhone: phone,
       customerName: ctx.customerName,
       saleId: ctx.saleId,
@@ -57,13 +57,16 @@ export class CommunicationsService {
     );
   }
 
-  openSendMessageDialog(ctx: ContactContext, hooks?: { onComplete?: () => void }): void {
+  async openSendMessageDialog(
+    ctx: ContactContext,
+    hooks?: { onComplete?: () => void }
+  ): Promise<void> {
     const phone = ctx.phone?.trim();
     if (!phone) {
       this.snack.open('No phone number', 'Dismiss', { duration: 3000 });
       return;
     }
-    const sale = ctx.saleId ? this.data.getSale(ctx.saleId) : undefined;
+    const sale = ctx.saleId ? await this.data.getSale(ctx.saleId) : undefined;
     const ref = this.dialog.open(SendMessageDialogComponent, {
       width: '480px',
       maxWidth: '95vw',
@@ -73,10 +76,10 @@ export class CommunicationsService {
         defaultBody: this.applyTemplate(this.templates[0], ctx, sale),
       } satisfies SendMessageDialogData,
     });
-    ref.afterClosed().subscribe((result: SendMessageDialogResult | undefined) => {
+    ref.afterClosed().subscribe(async (result: SendMessageDialogResult | undefined) => {
       if (!result) return;
       try {
-        const record = this.sendMessage({
+        const record = await this.sendMessage({
           phone: ctx.phone,
           customerName: ctx.customerName,
           saleId: ctx.saleId,
@@ -98,7 +101,7 @@ export class CommunicationsService {
     });
   }
 
-  sendMessage(input: {
+  async sendMessage(input: {
     phone: string;
     body: string;
     channel?: MessageChannel;
@@ -107,12 +110,12 @@ export class CommunicationsService {
     orderNumber?: string;
     templateId?: string;
     openWhatsApp?: boolean;
-  }): MessageRecord {
+  }): Promise<MessageRecord> {
     const body = input.body.trim();
     if (!body) throw new Error('Message cannot be empty');
     if (body.length > 480) throw new Error('Message is too long (max 480 characters)');
     const channel = input.channel ?? 'whatsapp';
-    const record = this.data.sendMessage({
+    const record = await this.data.sendMessage({
       recipientPhone: input.phone.trim(),
       customerName: input.customerName,
       saleId: input.saleId,

@@ -134,13 +134,13 @@ export class DispatchCreateComponent implements OnInit {
     this.selectedOrderIds.set(new Set([...this.selectedOrderIds(), ...ids]));
   }
 
-  zoneCountsPdf(): void {
+  async zoneCountsPdf(): Promise<void> {
     const ids = [...this.selectedOrderIds()];
     if (!ids.length) {
       this.snack.open('Select orders for zone counts', 'OK', { duration: 2500 });
       return;
     }
-    if (this.print.downloadZoneCountsPdf(ids, 'Dispatch pool — zone counts')) {
+    if (await this.print.downloadZoneCountsPdf(ids, 'Dispatch pool — zone counts')) {
       this.snack.open('Zone counts PDF downloaded', 'OK', { duration: 2500 });
     }
   }

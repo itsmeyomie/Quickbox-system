@@ -32,7 +32,7 @@ export class ReportsPageComponent {
 
   async dispatchPdf(): Promise<void> {
     const d = (await this.data.getDispatches())[0];
-    if (!d || !this.print.downloadDispatchPdf(d.id)) {
+    if (!d || !(await this.print.downloadDispatchPdf(d.id))) {
       this.snack.open('No dispatch available', 'OK', { duration: 2500 });
       return;
     }
@@ -41,7 +41,7 @@ export class ReportsPageComponent {
 
   async dispatchExcel(): Promise<void> {
     const d = (await this.data.getDispatches())[0];
-    if (!d || !this.print.downloadDispatchExcel(d.id)) {
+    if (!d || !(await this.print.downloadDispatchExcel(d.id))) {
       this.snack.open('No dispatch available', 'OK', { duration: 2500 });
       return;
     }

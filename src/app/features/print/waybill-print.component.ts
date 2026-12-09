@@ -1,5 +1,5 @@
 import { CurrencyPipe, DatePipe, UpperCasePipe } from '@angular/common';
-import { AfterViewInit, Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { ActivatedRoute } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -17,7 +17,7 @@ import { saleProductsSummary } from '../../core/utils/sale-display.util';
   templateUrl: './waybill-print.component.html',
   styleUrl: './print-documents.scss',
 })
-export class WaybillPrintComponent implements OnInit, AfterViewInit {
+export class WaybillPrintComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly print = inject(PrintService);
   private readonly sanitizer = inject(DomSanitizer);
@@ -28,18 +28,16 @@ export class WaybillPrintComponent implements OnInit, AfterViewInit {
   readonly brand = BRAND;
   readonly logoUrl = BRAND.logoIconUrl;
 
-  ngOnInit(): void {
+  async ngOnInit(): Promise<void> {
     const ids = (this.route.snapshot.queryParamMap.get('ids') ?? '')
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean);
-    this.sales.set(this.print.resolveSales(ids));
+    this.sales.set(await this.print.resolveSales(ids));
     this.autoPrint.set(this.route.snapshot.queryParamMap.get('autoprint') === '1');
-  }
-
-  ngAfterViewInit(): void {
+    // Print only after the data has loaded and rendered.
     if (this.autoPrint() && this.sales().length) {
-      setTimeout(() => window.print(), 400);
+      setTimeout(() => window.print(), 600);
     }
   }
 
