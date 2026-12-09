@@ -16,7 +16,8 @@
     "functions:install": "npm --prefix functions install",
     "functions:build": "npm --prefix functions run build",
     "emulators": "firebase emulators:start --only firestore,functions",
-    "seed:firestore": "node tools/seed-firestore.mjs"
+    "seed:firestore": "node tools/seed-firestore.mjs",
+    "build:data-core": "tsc -p packages/data-core/tsconfig.json"
   },
   "private": true,
   "dependencies": {
