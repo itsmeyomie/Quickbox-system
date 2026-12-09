@@ -8,7 +8,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatTableModule } from '@angular/material/table';
 import { RouterLink } from '@angular/router';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { DataService } from '../../../core/services/data.service';
+import { AsyncDataService } from '../../../core/services/async-data.service';
 import { Merchant } from '../../../core/models';
 import { PageHeaderComponent } from '../../../shared/page-header.component';
 import { environment } from '../../../../environments/environment';
@@ -32,7 +32,7 @@ import { environment } from '../../../../environments/environment';
   styleUrl: './merchants-page.component.scss',
 })
 export class MerchantsPageComponent {
-  private readonly data = inject(DataService);
+  private readonly data = inject(AsyncDataService).api;
   private readonly fb = inject(FormBuilder);
   private readonly snack = inject(MatSnackBar);
 
@@ -54,21 +54,21 @@ export class MerchantsPageComponent {
   });
 
   constructor() {
-    this.refresh();
+    void this.refresh();
   }
 
-  refresh(): void {
-    this.merchants.set(this.data.getMerchants());
+  async refresh(): Promise<void> {
+    this.merchants.set(await this.data.getMerchants());
   }
 
-  add(): void {
+  async add(): Promise<void> {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
     const v = this.form.getRawValue();
     try {
-      const merchant = this.data.createVendor({
+      const merchant = await this.data.createVendor({
         name: v.name,
         contactName: v.contactName,
         email: v.email,
@@ -92,7 +92,7 @@ export class MerchantsPageComponent {
         loginPassword: '',
         loginDisplayName: '',
       });
-      this.refresh();
+      await this.refresh();
       const msg = v.createPortalLogin
         ? `Vendor "${merchant.name}" created with merchant portal login`
         : `Vendor "${merchant.name}" created`;

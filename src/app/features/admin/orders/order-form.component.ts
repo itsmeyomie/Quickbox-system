@@ -1,4 +1,5 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
+import { Merchant } from '../../../core/models';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -6,7 +7,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { DataService } from '../../../core/services/data.service';
+import { AsyncDataService } from '../../../core/services/async-data.service';
 
 @Component({
   selector: 'qbc-order-form',
@@ -25,12 +26,12 @@ import { DataService } from '../../../core/services/data.service';
 })
 export class OrderFormComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
-  private readonly data = inject(DataService);
+  private readonly data = inject(AsyncDataService).api;
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly snack = inject(MatSnackBar);
 
-  readonly merchants = this.data.getMerchants();
+  readonly merchants = signal<Merchant[]>([]);
 
   readonly form = this.fb.nonNullable.group({
     merchantId: ['', Validators.required],
@@ -48,17 +49,18 @@ export class OrderFormComponent implements OnInit {
     notes: [''],
   });
 
-  ngOnInit(): void {
-    if (this.merchants.length) {
-      this.form.patchValue({ merchantId: this.merchants[0].id });
+  async ngOnInit(): Promise<void> {
+    this.merchants.set(await this.data.getMerchants());
+    if (this.merchants().length) {
+      this.form.patchValue({ merchantId: this.merchants()[0].id });
     }
   }
 
-  submit(): void {
+  async submit(): Promise<void> {
     if (this.form.invalid) return;
     const v = this.form.getRawValue();
     const subtotal = v.quantity * v.unitPrice;
-    const sale = this.data.createSale({
+    const sale = await this.data.createSale({
       merchantId: v.merchantId,
       customerName: v.customerName,
       customerPhone: v.customerPhone,

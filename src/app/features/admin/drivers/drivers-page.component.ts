@@ -6,7 +6,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatTableModule } from '@angular/material/table';
 import { RouterLink } from '@angular/router';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { DataService } from '../../../core/services/data.service';
+import { AsyncDataService } from '../../../core/services/async-data.service';
 import { Driver } from '../../../core/models';
 
 @Component({
@@ -24,7 +24,7 @@ import { Driver } from '../../../core/models';
   templateUrl: './drivers-page.component.html',
 })
 export class DriversPageComponent {
-  private readonly data = inject(DataService);
+  private readonly data = inject(AsyncDataService).api;
   private readonly fb = inject(FormBuilder);
   private readonly snack = inject(MatSnackBar);
 
@@ -38,19 +38,19 @@ export class DriversPageComponent {
   });
 
   constructor() {
-    this.refresh();
+    void this.refresh();
   }
 
-  refresh(): void {
-    this.drivers.set(this.data.getDrivers());
+  async refresh(): Promise<void> {
+    this.drivers.set(await this.data.getDrivers());
   }
 
-  add(): void {
+  async add(): Promise<void> {
     if (this.form.invalid) return;
     const v = this.form.getRawValue();
-    this.data.createDriver({ ...v, active: true });
+    await this.data.createDriver({ ...v, active: true });
     this.form.reset();
-    this.refresh();
+    await this.refresh();
     this.snack.open('Driver added', 'OK', { duration: 2000 });
   }
 }

@@ -6,7 +6,7 @@ import { MatCardModule } from '@angular/material/card';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
-import { DataService } from '../../../core/services/data.service';
+import { AsyncDataService } from '../../../core/services/async-data.service';
 import { Merchant, Sale } from '../../../core/models';
 import { PageHeaderComponent } from '../../../shared/page-header.component';
 import { SaleProductsPipe } from '../../../shared/sale-products.pipe';
@@ -31,7 +31,7 @@ import { SaleProductsPipe } from '../../../shared/sale-products.pipe';
 })
 export class MerchantDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
-  private readonly data = inject(DataService);
+  private readonly data = inject(AsyncDataService).api;
   private readonly snack = inject(MatSnackBar);
 
   readonly merchant = signal<Merchant | undefined>(undefined);
@@ -39,31 +39,31 @@ export class MerchantDetailComponent implements OnInit {
   readonly recentOrders = signal<Sale[]>([]);
   readonly orderColumns = ['orderNumber', 'customer', 'phone', 'products', 'status', 'cod', 'scheduled'];
 
-  ngOnInit(): void {
+  async ngOnInit(): Promise<void> {
     const id = this.route.snapshot.paramMap.get('id');
     if (!id) return;
-    const m = this.data.getMerchant(id);
+    const m = await this.data.getMerchant(id);
     this.merchant.set(m);
-    const sales = this.data.getSales({ merchantId: id });
+    const sales = await this.data.getSales({ merchantId: id });
     this.ordersCount.set(sales.length);
     this.recentOrders.set(
       [...sales].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0, 12)
     );
   }
 
-  togglePortal(): void {
+  async togglePortal(): Promise<void> {
     const m = this.merchant();
     if (!m) return;
-    this.data.toggleMerchantPortal(m.id);
-    this.merchant.set(this.data.getMerchant(m.id));
+    await this.data.toggleMerchantPortal(m.id);
+    this.merchant.set(await this.data.getMerchant(m.id));
     this.snack.open('Portal setting updated', 'OK', { duration: 2000 });
   }
 
-  toggleActive(): void {
+  async toggleActive(): Promise<void> {
     const m = this.merchant();
     if (!m) return;
-    this.data.toggleMerchantActive(m.id);
-    this.merchant.set(this.data.getMerchant(m.id));
+    await this.data.toggleMerchantActive(m.id);
+    this.merchant.set(await this.data.getMerchant(m.id));
     this.snack.open('Merchant active flag updated', 'OK', { duration: 2000 });
   }
 }

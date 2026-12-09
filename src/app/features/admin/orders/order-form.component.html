@@ -4,7 +4,7 @@
   <mat-form-field appearance="outline">
     <mat-label>Merchant</mat-label>
     <mat-select formControlName="merchantId">
-      @for (m of merchants; track m.id) {
+      @for (m of merchants(); track m.id) {
         <mat-option [value]="m.id">{{ m.name }}</mat-option>
       }
     </mat-select>

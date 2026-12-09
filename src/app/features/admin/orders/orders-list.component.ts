@@ -9,7 +9,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTableModule } from '@angular/material/table';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { DataService } from '../../../core/services/data.service';
+import { AsyncDataService } from '../../../core/services/async-data.service';
 import { PrintService } from '../../../core/services/print.service';
 import { SALE_STATUS_LABELS, Sale, SaleStatus } from '../../../core/models';
 import { StatusChipComponent } from '../../../shared/status-chip.component';
@@ -42,7 +42,7 @@ import { SaleProductsPipe } from '../../../shared/sale-products.pipe';
   styleUrl: './orders-list.component.scss',
 })
 export class OrdersListComponent implements OnInit {
-  private readonly data = inject(DataService);
+  private readonly data = inject(AsyncDataService).api;
   private readonly print = inject(PrintService);
   private readonly snack = inject(MatSnackBar);
   readonly search = new FormControl('');
@@ -66,10 +66,10 @@ export class OrdersListComponent implements OnInit {
     'actions',
   ];
 
-  ngOnInit(): void {
-    this.refresh();
-    this.search.valueChanges.subscribe(() => this.refresh());
-    this.statusFilter.valueChanges.subscribe(() => this.refresh());
+  async ngOnInit(): Promise<void> {
+    await this.refresh();
+    this.search.valueChanges.subscribe(() => void this.refresh());
+    this.statusFilter.valueChanges.subscribe(() => void this.refresh());
   }
 
   sourceLabel(source: Sale['source']): string {
@@ -84,9 +84,9 @@ export class OrdersListComponent implements OnInit {
     return labels[source] ?? source;
   }
 
-  refresh(): void {
+  async refresh(): Promise<void> {
     this.orders.set(
-      this.data.getSales({
+      await this.data.getSales({
         search: this.search.value || undefined,
         status: (this.statusFilter.value as SaleStatus) || undefined,
       })
@@ -115,29 +115,29 @@ export class OrdersListComponent implements OnInit {
     return list.length > 0 && list.every((o) => this.selectedIds().has(o.id));
   }
 
-  applyBulkStatus(): void {
+  async applyBulkStatus(): Promise<void> {
     const status = this.bulkStatus.value as SaleStatus;
     const ids = [...this.selectedIds()];
     if (!status || !ids.length) {
       this.snack.open('Select orders and a status', 'OK', { duration: 2500 });
       return;
     }
-    const n = this.data.bulkUpdateSaleStatus(ids, status);
+    const n = await this.data.bulkUpdateSaleStatus(ids, status);
     this.snack.open(`Updated ${n} order(s)`, 'OK', { duration: 2500 });
     this.selectedIds.set(new Set());
-    this.refresh();
+    await this.refresh();
   }
 
-  applyBulkDate(): void {
+  async applyBulkDate(): Promise<void> {
     const ids = [...this.selectedIds()];
     const date = this.bulkDate.value;
     if (!ids.length || !date) {
       this.snack.open('Select orders and a date', 'OK', { duration: 2500 });
       return;
     }
-    const n = this.data.bulkUpdateDeliveryDate(ids, date);
+    const n = await this.data.bulkUpdateDeliveryDate(ids, date);
     this.snack.open(`Updated delivery date on ${n} order(s)`, 'OK', { duration: 2500 });
-    this.refresh();
+    await this.refresh();
   }
 
   printWaybill(orderId: string, event: Event): void {

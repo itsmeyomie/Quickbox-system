@@ -5,7 +5,7 @@ import { MatCardModule } from '@angular/material/card';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
-import { DataService } from '../../../core/services/data.service';
+import { AsyncDataService } from '../../../core/services/async-data.service';
 import { DispatchManagerRun } from '../../../core/models';
 import { PageHeaderComponent } from '../../../shared/page-header.component';
 
@@ -25,7 +25,7 @@ import { PageHeaderComponent } from '../../../shared/page-header.component';
   styleUrl: './dispatch-manager-page.component.scss',
 })
 export class DispatchManagerPageComponent implements OnInit {
-  private readonly data = inject(DataService);
+  private readonly data = inject(AsyncDataService).api;
   private readonly snack = inject(MatSnackBar);
 
   readonly paused = signal(false);
@@ -43,32 +43,32 @@ export class DispatchManagerPageComponent implements OnInit {
     };
   });
 
-  ngOnInit(): void {
-    this.refresh();
-    this.paused.set(this.data.isDispatchManagerPaused());
+  async ngOnInit(): Promise<void> {
+    await this.refresh();
+    this.paused.set(await this.data.isDispatchManagerPaused());
   }
 
-  refresh(): void {
-    this.runs.set(this.data.getDispatchRuns());
-    this.poolSize.set(this.data.getDispatchPool().length);
+  async refresh(): Promise<void> {
+    this.runs.set(await this.data.getDispatchRuns());
+    this.poolSize.set((await this.data.getDispatchPool()).length);
   }
 
-  onPauseChange(wantPaused: boolean): void {
+  async onPauseChange(wantPaused: boolean): Promise<void> {
     if (wantPaused === this.paused()) return;
-    this.data.toggleDispatchManagerPause();
-    this.paused.set(this.data.isDispatchManagerPaused());
+    await this.data.toggleDispatchManagerPause();
+    this.paused.set(await this.data.isDispatchManagerPaused());
     this.snack.open(wantPaused ? 'Auto-assign paused' : 'Auto-assign running', 'OK', {
       duration: 2000,
     });
   }
 
-  runNow(): void {
-    const run = this.data.runDispatchManager();
+  async runNow(): Promise<void> {
+    const run = await this.data.runDispatchManager();
     if (run.status === 'paused') {
       this.snack.open('Dispatch manager is paused — unpause to assign.', 'OK', { duration: 3500 });
     } else {
       this.snack.open(`Assigned ${run.assignedCount} order(s)`, 'OK', { duration: 2500 });
     }
-    this.refresh();
+    await this.refresh();
   }
 }

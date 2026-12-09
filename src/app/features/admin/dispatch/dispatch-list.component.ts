@@ -6,7 +6,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTableModule } from '@angular/material/table';
-import { DataService } from '../../../core/services/data.service';
+import { AsyncDataService } from '../../../core/services/async-data.service';
 import { Dispatch } from '../../../core/models';
 
 @Component({
@@ -25,7 +25,7 @@ import { Dispatch } from '../../../core/models';
   styleUrl: './dispatch-list.component.scss',
 })
 export class DispatchListComponent implements OnInit {
-  private readonly data = inject(DataService);
+  private readonly data = inject(AsyncDataService).api;
 
   readonly dispatches = signal<Dispatch[]>([]);
   readonly zones = signal<string[]>([]);
@@ -36,24 +36,24 @@ export class DispatchListComponent implements OnInit {
 
   readonly columns = ['name', 'date', 'zone', 'driver', 'orders', 'status', 'actions'];
 
-  ngOnInit(): void {
-    this.zones.set(this.data.getDistinctZones());
-    this.refresh();
-    this.search.valueChanges.subscribe(() => this.refresh());
-    this.zoneFilter.valueChanges.subscribe(() => this.refresh());
-    this.statusFilter.valueChanges.subscribe(() => this.refresh());
-    this.dateFilter.valueChanges.subscribe(() => this.refresh());
+  async ngOnInit(): Promise<void> {
+    this.zones.set(await this.data.getDistinctZones());
+    this.poolCount.set((await this.data.getDispatchPool()).length);
+    await this.refresh();
+    this.search.valueChanges.subscribe(() => void this.refresh());
+    this.zoneFilter.valueChanges.subscribe(() => void this.refresh());
+    this.statusFilter.valueChanges.subscribe(() => void this.refresh());
+    this.dateFilter.valueChanges.subscribe(() => void this.refresh());
   }
 
-  refresh(): void {
+  async refresh(): Promise<void> {
     const q = (this.search.value ?? '').toLowerCase();
     const zone = this.zoneFilter.value ?? '';
     const status = this.statusFilter.value ?? '';
     const date = this.dateFilter.value ?? '';
 
     this.dispatches.set(
-      this.data
-        .getDispatches()
+      (await this.data.getDispatches())
         .filter((d) => {
           if (zone && d.zone !== zone) return false;
           if (status && d.status !== status) return false;
@@ -67,7 +67,9 @@ export class DispatchListComponent implements OnInit {
     );
   }
 
+  readonly poolCount = signal(0);
+
   pendingCount(): number {
-    return this.data.getDispatchPool().length;
+    return this.poolCount();
   }
 }

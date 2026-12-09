@@ -8,9 +8,9 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
-import { DataService } from '../../../core/services/data.service';
+import { AsyncDataService } from '../../../core/services/async-data.service';
 import { PrintService } from '../../../core/services/print.service';
-import { Dispatch, Sale, SALE_STATUS_LABELS } from '../../../core/models';
+import { Dispatch, Sale, SALE_STATUS_LABELS, Driver } from '../../../core/models';
 import { StatusChipComponent } from '../../../shared/status-chip.component';
 import { SaleProductsPipe } from '../../../shared/sale-products.pipe';
 
@@ -36,7 +36,8 @@ import { SaleProductsPipe } from '../../../shared/sale-products.pipe';
 })
 export class DispatchDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
-  readonly data = inject(DataService);
+  private readonly data = inject(AsyncDataService).api;
+  readonly drivers = signal<Driver[]>([]);
   private readonly print = inject(PrintService);
   private readonly fb = inject(FormBuilder);
   private readonly snack = inject(MatSnackBar);
@@ -51,13 +52,14 @@ export class DispatchDetailComponent implements OnInit {
   readonly orderColumns = ['select', 'orderNumber', 'customer', 'phone', 'products', 'zone', 'cod', 'status', 'actions'];
   readonly totalCod = computed(() => this.sales().reduce((s, o) => s + o.codAmount, 0));
 
-  ngOnInit(): void {
-    this.load();
+  async ngOnInit(): Promise<void> {
+    this.drivers.set(await this.data.getDrivers());
+    await this.load();
   }
 
-  load(): void {
+  async load(): Promise<void> {
     const id = this.route.snapshot.paramMap.get('id')!;
-    const d = this.data.getDispatch(id);
+    const d = await this.data.getDispatch(id);
     if (!d) {
       this.dispatch.set(null);
       this.sales.set([]);
@@ -65,9 +67,9 @@ export class DispatchDetailComponent implements OnInit {
     }
     this.dispatch.set(d);
     this.sales.set(
-      d.saleIds
-        .map((sid) => this.data.getSale(sid))
-        .filter((s): s is Sale => !!s)
+      (await Promise.all(d.saleIds.map((sid) => this.data.getSale(sid)))).filter(
+        (s): s is Sale => !!s
+      )
     );
     this.driverForm.patchValue({ driverId: d.driverId ?? '' });
     this.selectedOrderIds.set(new Set());
@@ -84,32 +86,32 @@ export class DispatchDetailComponent implements OnInit {
     this.selectedOrderIds.set(set);
   }
 
-  saveDriver(): void {
+  async saveDriver(): Promise<void> {
     const d = this.dispatch();
     if (!d) return;
     const driverId = this.driverForm.getRawValue().driverId;
-    this.data.updateDispatch(d.id, { driverId: driverId || undefined });
-    this.load();
+    await this.data.updateDispatch(d.id, { driverId: driverId || undefined });
+    await this.load();
     this.snack.open('Driver updated on dispatch', 'OK', { duration: 2500 });
   }
 
-  closeDispatch(): void {
+  async closeDispatch(): Promise<void> {
     const d = this.dispatch();
     if (!d || d.status === 'closed') return;
-    this.data.closeDispatch(d.id);
-    this.load();
+    await this.data.closeDispatch(d.id);
+    await this.load();
     this.snack.open('Dispatch closed', 'OK', { duration: 2500 });
   }
 
-  undispatchSelected(): void {
+  async undispatchSelected(): Promise<void> {
     const ids = [...this.selectedOrderIds()];
     if (!ids.length) {
       this.snack.open('Select orders to undispatch', 'OK', { duration: 2500 });
       return;
     }
-    const n = this.data.undispatchSales(ids);
+    const n = await this.data.undispatchSales(ids);
     this.snack.open(`Removed ${n} order(s) from dispatch`, 'OK', { duration: 3000 });
-    this.load();
+    await this.load();
   }
 
   printManifest(): void {

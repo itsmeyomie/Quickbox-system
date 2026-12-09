@@ -5,7 +5,7 @@ import { MatCardModule } from '@angular/material/card';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
-import { DataService } from '../../../core/services/data.service';
+import { AsyncDataService } from '../../../core/services/async-data.service';
 import { Driver, Sale } from '../../../core/models';
 import { PageHeaderComponent } from '../../../shared/page-header.component';
 import { SaleProductsPipe } from '../../../shared/sale-products.pipe';
@@ -29,28 +29,28 @@ import { SaleProductsPipe } from '../../../shared/sale-products.pipe';
 })
 export class DriverDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
-  private readonly data = inject(DataService);
+  private readonly data = inject(AsyncDataService).api;
   private readonly snack = inject(MatSnackBar);
 
   readonly driver = signal<Driver | undefined>(undefined);
   readonly assignedOrders = signal<Sale[]>([]);
   readonly columns = ['orderNumber', 'customer', 'phone', 'products', 'status', 'cod', 'scheduled'];
 
-  ngOnInit(): void {
+  async ngOnInit(): Promise<void> {
     const id = this.route.snapshot.paramMap.get('id');
     if (!id) return;
-    this.driver.set(this.data.getDriver(id));
-    const sales = this.data.getSales({ driverId: id });
+    this.driver.set(await this.data.getDriver(id));
+    const sales = await this.data.getSales({ driverId: id });
     this.assignedOrders.set(
       [...sales].sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
     );
   }
 
-  toggleActive(): void {
+  async toggleActive(): Promise<void> {
     const d = this.driver();
     if (!d) return;
-    this.data.toggleDriverActive(d.id);
-    this.driver.set(this.data.getDriver(d.id));
+    await this.data.toggleDriverActive(d.id);
+    this.driver.set(await this.data.getDriver(d.id));
     this.snack.open('Driver status updated', 'OK', { duration: 2000 });
   }
 }

@@ -25,7 +25,7 @@
       <mat-label>Driver</mat-label>
       <mat-select formControlName="driverId">
         <mat-option value="">Unassigned</mat-option>
-        @for (d of data.getDrivers(); track d.id) {
+        @for (d of drivers(); track d.id) {
           <mat-option [value]="d.id">{{ d.name }}</mat-option>
         }
       </mat-select>

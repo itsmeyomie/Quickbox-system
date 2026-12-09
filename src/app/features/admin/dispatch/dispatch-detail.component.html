@@ -49,7 +49,7 @@
       <mat-label>Assigned driver</mat-label>
       <mat-select formControlName="driverId" [disabled]="d.status === 'closed'">
         <mat-option value="">Unassigned</mat-option>
-        @for (dr of data.getDrivers(); track dr.id) {
+        @for (dr of drivers(); track dr.id) {
           <mat-option [value]="dr.id">{{ dr.name }}</mat-option>
         }
       </mat-select>

@@ -6,9 +6,9 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { FormsModule } from '@angular/forms';
-import { DataService } from '../../../core/services/data.service';
+import { AsyncDataService } from '../../../core/services/async-data.service';
 import { PrintService } from '../../../core/services/print.service';
-import { ALLOWED_TRANSITIONS, SALE_STATUS_LABELS, Sale, SaleStatus } from '../../../core/models';
+import { ALLOWED_TRANSITIONS, Driver, SALE_STATUS_LABELS, Sale, SaleStatus } from '../../../core/models';
 import { StatusChipComponent } from '../../../shared/status-chip.component';
 import { ContactActionsComponent } from '../../../shared/contact-actions.component';
 
@@ -32,19 +32,20 @@ import { ContactActionsComponent } from '../../../shared/contact-actions.compone
 })
 export class OrderDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
-  private readonly data = inject(DataService);
+  private readonly data = inject(AsyncDataService).api;
   private readonly print = inject(PrintService);
   private readonly snack = inject(MatSnackBar);
 
   readonly sale = signal<Sale | null>(null);
   readonly labels = SALE_STATUS_LABELS;
-  readonly drivers = this.data.getDrivers();
+  readonly drivers = signal<Driver[]>([]);
   nextStatus: SaleStatus | '' = '';
   selectedDriver = '';
 
-  ngOnInit(): void {
+  async ngOnInit(): Promise<void> {
     const id = this.route.snapshot.paramMap.get('id')!;
-    this.sale.set(this.data.getSale(id) ?? null);
+    this.drivers.set(await this.data.getDrivers());
+    this.sale.set((await this.data.getSale(id)) ?? null);
     this.selectedDriver = this.sale()?.assignedDriverId ?? '';
   }
 
@@ -53,11 +54,11 @@ export class OrderDetailComponent implements OnInit {
     return s ? ALLOWED_TRANSITIONS[s.status] : [];
   }
 
-  updateStatus(): void {
+  async updateStatus(): Promise<void> {
     const s = this.sale();
     if (!s || !this.nextStatus) return;
     try {
-      const updated = this.data.updateSaleStatus(s.id, this.nextStatus);
+      const updated = await this.data.updateSaleStatus(s.id, this.nextStatus);
       if (updated) {
         this.sale.set(updated);
         this.nextStatus = '';
@@ -68,10 +69,10 @@ export class OrderDetailComponent implements OnInit {
     }
   }
 
-  assignDriver(): void {
+  async assignDriver(): Promise<void> {
     const s = this.sale();
     if (!s || !this.selectedDriver) return;
-    const updated = this.data.assignDriver(s.id, this.selectedDriver);
+    const updated = await this.data.assignDriver(s.id, this.selectedDriver);
     if (updated) {
       this.sale.set(updated);
       this.snack.open('Driver assigned', 'OK', { duration: 2000 });

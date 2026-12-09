@@ -9,9 +9,9 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
-import { DataService } from '../../../core/services/data.service';
+import { AsyncDataService } from '../../../core/services/async-data.service';
 import { PrintService } from '../../../core/services/print.service';
-import { Sale } from '../../../core/models';
+import { Sale, Driver } from '../../../core/models';
 import { StatusChipComponent } from '../../../shared/status-chip.component';
 import { SaleProductsPipe } from '../../../shared/sale-products.pipe';
 
@@ -37,7 +37,8 @@ import { SaleProductsPipe } from '../../../shared/sale-products.pipe';
   styleUrl: './dispatch-create.component.scss',
 })
 export class DispatchCreateComponent implements OnInit {
-  readonly data = inject(DataService);
+  private readonly data = inject(AsyncDataService).api;
+  readonly drivers = signal<Driver[]>([]);
   private readonly print = inject(PrintService);
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
@@ -77,17 +78,18 @@ export class DispatchCreateComponent implements OnInit {
     return this.pool().filter((o) => ids.has(o.id)).reduce((s, o) => s + o.codAmount, 0);
   });
 
-  ngOnInit(): void {
-    this.zones.set(this.data.getDistinctZones());
-    this.refreshPool();
-    this.search.valueChanges.subscribe(() => this.refreshPool());
-    this.zoneFilter.valueChanges.subscribe(() => this.refreshPool());
-    this.scheduledFilter.valueChanges.subscribe(() => this.refreshPool());
+  async ngOnInit(): Promise<void> {
+    this.zones.set(await this.data.getDistinctZones());
+    this.drivers.set(await this.data.getDrivers());
+    await this.refreshPool();
+    this.search.valueChanges.subscribe(() => void this.refreshPool());
+    this.zoneFilter.valueChanges.subscribe(() => void this.refreshPool());
+    this.scheduledFilter.valueChanges.subscribe(() => void this.refreshPool());
   }
 
-  refreshPool(): void {
+  async refreshPool(): Promise<void> {
     this.pool.set(
-      this.data.getDispatchPool({
+      await this.data.getDispatchPool({
         zone: this.zoneFilter.value || undefined,
         search: this.search.value || undefined,
         scheduledDate: this.scheduledFilter.value || undefined,
@@ -156,14 +158,14 @@ export class DispatchCreateComponent implements OnInit {
     this.print.openWaybills(ids, { autoPrint: true });
   }
 
-  createDispatch(): void {
+  async createDispatch(): Promise<void> {
     const ids = [...this.selectedOrderIds()];
     if (!ids.length) {
       this.snack.open('Select at least one order', 'OK', { duration: 2500 });
       return;
     }
     const v = this.form.getRawValue();
-    const dispatch = this.data.createDispatch({
+    const dispatch = await this.data.createDispatch({
       name: v.name,
       date: v.date,
       zone: v.zone || undefined,
