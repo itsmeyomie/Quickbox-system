@@ -36,6 +36,7 @@ import {
   UserProfile,
   WebhookDelivery,
 } from '../models';
+import * as rules from '../domain/money-rules';
 import {
   portalForRole,
   roleRequiresCustomerPhone,
@@ -45,7 +46,7 @@ import {
 import { QueryCacheService } from './query-cache.service';
 import { normalizePhone } from '../utils/phone.util';
 
-const round2 = (n: number): number => Math.round(n * 100) / 100;
+const round2 = rules.round2;
 
 @Injectable({ providedIn: 'root' })
 export class DataService {
@@ -179,8 +180,7 @@ export class DataService {
 
   /** Remaining COD to collect after M-Pesa partials. */
   codBalanceDue(sale: Sale): number {
-    const paid = sale.codPaidAmount ?? 0;
-    return Math.max(0, Math.round((sale.codAmount - paid) * 100) / 100);
+    return rules.codBalanceDue(sale);
   }
 
   /** Append payment record and optionally increase codPaidAmount (STK success / demo). */
@@ -315,8 +315,7 @@ export class DataService {
 
   /** When the order was delivered (from its history, not from the last edit time). */
   deliveredAt(sale: Sale): string {
-    const entry = [...sale.statusHistory].reverse().find((h) => h.status === 'delivered');
-    return entry?.at ?? sale.updatedAt;
+    return rules.deliveredAt(sale);
   }
 
   /**
@@ -325,9 +324,7 @@ export class DataService {
    * record (imports, demo data), the expected COD is assumed collected.
    */
   collectedCodAmount(sale: Sale): number {
-    if (sale.codCollectedAmount !== undefined) return sale.codCollectedAmount;
-    if ((sale.codPaidAmount ?? 0) > 0) return sale.codPaidAmount ?? 0;
-    return sale.status === 'delivered' ? sale.codAmount : 0;
+    return rules.collectedCodAmount(sale);
   }
 
   /**
@@ -337,44 +334,14 @@ export class DataService {
   recordDelivery(saleId: string, input: { cashCollected: number; note?: string }): Sale {
     const sale = this.store.getSale(saleId);
     if (!sale) throw new Error('Order not found');
-    if (sale.status !== 'out_for_delivery') {
-      throw new Error('Only orders that are out for delivery can be marked delivered');
-    }
-    const cash = round2(Number(input.cashCollected));
-    if (!Number.isFinite(cash) || cash < 0) throw new Error('Cash collected must be zero or more');
-    const due = this.codBalanceDue(sale);
-    if (cash > due) {
-      throw new Error(`Cash collected (${cash}) is more than the balance due (${due})`);
-    }
-    const digital = sale.codPaidAmount ?? 0;
-    const total = round2(digital + cash);
-    const note = input.note?.trim();
-    if (total < sale.codAmount && !note) {
-      throw new Error('Explain why less than the full amount was collected');
-    }
-    const now = new Date().toISOString();
-    const actor = this.actor();
-    sale.status = 'delivered';
-    sale.statusHistory = [
-      ...sale.statusHistory,
-      { status: 'delivered', at: now, by: actor, note: note || undefined },
-    ];
-    sale.codCollectedAmount = total;
-    sale.collectionMethod =
-      total === 0 ? undefined : digital > 0 && cash > 0 ? 'mixed' : digital > 0 ? 'mpesa' : 'cash';
-    sale.collectedAt = now;
-    sale.collectedBy = actor;
-    sale.collectionNote = note || undefined;
-    sale.failureReason = undefined;
-    sale.failureNote = undefined;
-    sale.updatedAt = now;
+    const updated = rules.applyDelivery(sale, input, new Date().toISOString(), this.actor());
     this.audit(
       'delivery_recorded',
       'sale',
       saleId,
-      `Collected ${total} of ${sale.codAmount} (${sale.collectionMethod ?? 'none'})${note ? ` — ${note}` : ''}`
+      `Collected ${updated.codCollectedAmount} of ${sale.codAmount} (${updated.collectionMethod ?? 'none'})${updated.collectionNote ? ` — ${updated.collectionNote}` : ''}`
     );
-    return this.persistSale(sale);
+    return this.persistSale(updated);
   }
 
   /** Failed orders still waiting to be received back at the warehouse. */
@@ -406,23 +373,10 @@ export class DataService {
   recordFailedDelivery(saleId: string, reason: FailureReason, note?: string): Sale {
     const sale = this.store.getSale(saleId);
     if (!sale) throw new Error('Order not found');
-    if (sale.status !== 'out_for_delivery') {
-      throw new Error('Only orders that are out for delivery can be marked failed');
-    }
-    const cleanNote = note?.trim();
-    if (reason === 'other' && !cleanNote) throw new Error('Describe what happened');
-    const now = new Date().toISOString();
+    const updated = rules.applyFailure(sale, reason, note, new Date().toISOString(), this.actor());
     const label = FAILURE_REASON_LABELS[reason];
-    sale.status = 'failed';
-    sale.statusHistory = [
-      ...sale.statusHistory,
-      { status: 'failed', at: now, by: this.actor(), note: cleanNote ? `${label}: ${cleanNote}` : label },
-    ];
-    sale.failureReason = reason;
-    sale.failureNote = cleanNote || undefined;
-    sale.updatedAt = now;
-    this.audit('delivery_failed', 'sale', saleId, cleanNote ? `${label} — ${cleanNote}` : label);
-    return this.persistSale(sale);
+    this.audit('delivery_failed', 'sale', saleId, note?.trim() ? `${label} — ${note.trim()}` : label);
+    return this.persistSale(updated);
   }
 
   markWaybillPrinted(saleId: string): void {
@@ -743,12 +697,7 @@ export class DataService {
   saveRemittance(batch: RemittanceBatch): RemittanceBatch {
     const ids = batch.saleIds ?? [];
     if (batch.status !== 'reversed') {
-      for (const id of ids) {
-        const sale = this.store.getSale(id);
-        if (sale?.remittanceBatchId && sale.remittanceBatchId !== batch.id) {
-          throw new Error(`Order ${sale.orderNumber} is already in remittance ${sale.remittanceBatchId}`);
-        }
-      }
+      rules.assertNotLocked(ids.map((id) => this.store.getSale(id)), batch.id);
     }
     const saved = this.store.saveRemittance(batch);
     if (saved.status !== 'reversed') {
@@ -772,16 +721,8 @@ export class DataService {
   markRemittancePaid(batchId: string, reference: string): RemittanceBatch {
     const batch = this.getRemittance(batchId);
     if (!batch) throw new Error('Remittance not found');
-    if (batch.status !== 'draft') throw new Error('Only draft batches can be marked paid');
-    const ref = reference.trim();
-    if (!ref) throw new Error('Enter the payment reference (M-Pesa code, bank reference, or cheque)');
-    const saved = this.store.saveRemittance({
-      ...batch,
-      status: 'paid',
-      paidAt: new Date().toISOString(),
-      paymentReference: ref,
-    });
-    this.audit('remittance_paid', 'remittance', batchId, `Paid, reference ${ref}`);
+    const saved = this.store.saveRemittance(rules.applyPaid(batch, reference, new Date().toISOString()));
+    this.audit('remittance_paid', 'remittance', batchId, `Paid, reference ${saved.paymentReference}`);
     return saved;
   }
 
@@ -789,22 +730,15 @@ export class DataService {
   reverseRemittance(batchId: string, reason: string): RemittanceBatch {
     const batch = this.getRemittance(batchId);
     if (!batch) throw new Error('Remittance not found');
-    if (batch.status === 'reversed') throw new Error('This batch is already reversed');
-    const why = reason.trim();
-    if (!why) throw new Error('A reason is required to reverse a batch');
+    const reversed = rules.applyReversal(batch, reason, new Date().toISOString());
     for (const id of batch.saleIds ?? []) {
       const sale = this.store.getSale(id);
       if (sale?.remittanceBatchId === batchId) {
         this.persistSale({ ...sale, remittanceBatchId: undefined });
       }
     }
-    const saved = this.store.saveRemittance({
-      ...batch,
-      status: 'reversed',
-      reversedAt: new Date().toISOString(),
-      reversalReason: why,
-    });
-    this.audit('remittance_reversed', 'remittance', batchId, `Reversed: ${why}`);
+    const saved = this.store.saveRemittance(reversed);
+    this.audit('remittance_reversed', 'remittance', batchId, `Reversed: ${reversed.reversalReason}`);
     return saved;
   }
 
@@ -1028,34 +962,17 @@ export class DataService {
   createRemittancePreview(merchantId: string, periodStart: string, periodEnd: string): RemittanceBatch {
     const merchant = this.getMerchant(merchantId);
     if (!merchant) throw new Error('Merchant not found');
-    // Delivered orders in the period that are not already in an active batch.
-    const inPeriod = this.getSales().filter((s) => {
-      if (s.merchantId !== merchantId || s.status !== 'delivered') return false;
-      if (s.remittanceBatchId) return false;
-      const day = this.deliveredAt(s).slice(0, 10);
-      return day >= periodStart && day <= periodEnd;
-    });
-    const grossCod = inPeriod.reduce((sum, s) => sum + this.collectedCodAmount(s), 0);
-    const deliveryFees = inPeriod.reduce((sum, s) => sum + s.deliveryFee, 0);
-    const codFees = grossCod * (merchant.codFeePercent / 100);
-    // Merchant receives what was collected, minus our delivery fees and the COD handling fee.
-    const netPayable = grossCod - deliveryFees - codFees;
-    return {
-      saleIds: inPeriod.map((s) => s.id),
-      id: `remit-${crypto.randomUUID().slice(0, 8)}`,
-      orgId: this.store.getOrg().id,
-      merchantId,
-      merchantName: merchant.name,
+    return rules.buildRemittance(
+      merchant,
+      rules.remittableSales(this.getSales(), merchantId, periodStart, periodEnd),
       periodStart,
       periodEnd,
-      orderCount: inPeriod.length,
-      grossCod: round2(grossCod),
-      deliveryFees: round2(deliveryFees),
-      codFees: round2(codFees),
-      netPayable: round2(netPayable),
-      status: 'draft',
-      createdAt: new Date().toISOString(),
-    };
+      {
+        id: `remit-${crypto.randomUUID().slice(0, 8)}`,
+        orgId: this.store.getOrg().id,
+        now: new Date().toISOString(),
+      }
+    );
   }
 
   // ——— Warehouse ———
