@@ -2,7 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { Sale, FAILURE_REASON_LABELS } from '../../../core/models';
-import { DataService } from '../../../core/services/data.service';
+import { AsyncDataService } from '../../../core/services/async-data.service';
 import { PageHeaderComponent } from '../../../shared/page-header.component';
 
 @Component({
@@ -44,27 +44,35 @@ import { PageHeaderComponent } from '../../../shared/page-header.component';
   ],
 })
 export class ReturnsPageComponent {
-  private readonly data = inject(DataService);
+  private readonly data = inject(AsyncDataService).api;
   private readonly snack = inject(MatSnackBar);
-  readonly queue = signal<Sale[]>(this.data.getReturnsQueue());
+  readonly queue = signal<Sale[]>([]);
+
+  constructor() {
+    void this.load();
+  }
+
+  private async load(): Promise<void> {
+    this.queue.set(await this.data.getReturnsQueue());
+  }
 
   reason(s: Sale): string {
     return s.failureReason ? FAILURE_REASON_LABELS[s.failureReason] : '—';
   }
 
   receive(s: Sale): void {
-    this.run(() => this.data.receiveReturn(s.id), 'Marked as returned');
+    void this.run(() => this.data.receiveReturn(s.id), 'Marked as returned');
   }
 
   reattempt(s: Sale): void {
-    this.run(() => this.data.reattemptFailed(s.id), 'Sent back for re-confirmation');
+    void this.run(() => this.data.reattemptFailed(s.id), 'Sent back for re-confirmation');
   }
 
-  private run(action: () => unknown, done: string): void {
+  private async run(action: () => Promise<unknown>, done: string): Promise<void> {
     try {
-      action();
+      await action();
       this.snack.open(done, 'OK', { duration: 2000 });
-      this.queue.set(this.data.getReturnsQueue());
+      await this.load();
     } catch (e) {
       this.snack.open((e as Error).message, 'OK', { duration: 4000 });
     }

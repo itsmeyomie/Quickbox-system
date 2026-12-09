@@ -9,7 +9,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
-import { DataService } from '../../../core/services/data.service';
+import { AsyncDataService } from '../../../core/services/async-data.service';
 import { Merchant, RemittanceBatch } from '../../../core/models';
 import { PageHeaderComponent } from '../../../shared/page-header.component';
 import { RemittancePreviewDialogComponent } from './remittance-preview-dialog.component';
@@ -32,7 +32,7 @@ import { RemittancePreviewDialogComponent } from './remittance-preview-dialog.co
   styleUrl: './remittances-page.component.scss',
 })
 export class RemittancesPageComponent implements OnInit {
-  private readonly data = inject(DataService);
+  private readonly data = inject(AsyncDataService).api;
   private readonly dialog = inject(MatDialog);
   private readonly snack = inject(MatSnackBar);
   private readonly route = inject(ActivatedRoute);
@@ -47,16 +47,16 @@ export class RemittancesPageComponent implements OnInit {
 
   readonly displayedColumns = ['merchant', 'period', 'orders', 'gross', 'fees', 'net', 'status', 'actions'];
 
-  ngOnInit(): void {
-    this.merchants.set(this.data.getMerchants());
+  async ngOnInit(): Promise<void> {
+    this.merchants.set(await this.data.getMerchants());
     const qpMerchant = this.route.snapshot.queryParamMap.get('merchant');
     if (qpMerchant) {
       this.merchantFilter.setValue(qpMerchant);
       this.previewMerchantId.setValue(qpMerchant);
     }
-    this.refresh();
-    this.merchantFilter.valueChanges.subscribe(() => this.refresh());
-    this.statusFilter.valueChanges.subscribe(() => this.refresh());
+    await this.refresh();
+    this.merchantFilter.valueChanges.subscribe(() => void this.refresh());
+    this.statusFilter.valueChanges.subscribe(() => void this.refresh());
   }
 
   private monthStart(): string {
@@ -68,10 +68,10 @@ export class RemittancesPageComponent implements OnInit {
     return new Date().toISOString().slice(0, 10);
   }
 
-  refresh(): void {
+  async refresh(): Promise<void> {
     const mid = this.merchantFilter.value || undefined;
     const st = this.statusFilter.value;
-    let list = this.data.getRemittances({ merchantId: mid });
+    let list = await this.data.getRemittances({ merchantId: mid });
     if (st && st !== 'all') {
       list = list.filter((b) => b.status === st);
     }
@@ -81,26 +81,26 @@ export class RemittancesPageComponent implements OnInit {
   markPaid(batch: RemittanceBatch): void {
     const ref = window.prompt('Payment reference (M-Pesa code, bank reference or cheque no.)');
     if (ref === null) return;
-    this.run(() => this.data.markRemittancePaid(batch.id, ref), 'Marked as paid');
+    void this.run(() => this.data.markRemittancePaid(batch.id, ref), 'Marked as paid');
   }
 
   reverse(batch: RemittanceBatch): void {
     const why = window.prompt('Why is this batch being reversed? Its orders will be released.');
     if (why === null) return;
-    this.run(() => this.data.reverseRemittance(batch.id, why), 'Batch reversed');
+    void this.run(() => this.data.reverseRemittance(batch.id, why), 'Batch reversed');
   }
 
-  private run(action: () => unknown, done: string): void {
+  private async run(action: () => Promise<unknown>, done: string): Promise<void> {
     try {
-      action();
+      await action();
       this.snack.open(done, 'OK', { duration: 2500 });
-      this.refresh();
+      await this.refresh();
     } catch (e) {
       this.snack.open((e as Error).message, 'OK', { duration: 4000 });
     }
   }
 
-  openPreview(): void {
+  async openPreview(): Promise<void> {
     const merchantId = this.previewMerchantId.value;
     const start = this.periodStart.value;
     const end = this.periodEnd.value;
@@ -109,12 +109,12 @@ export class RemittancesPageComponent implements OnInit {
       return;
     }
     try {
-      const draft = this.data.createRemittancePreview(merchantId, start, end);
+      const draft = await this.data.createRemittancePreview(merchantId, start, end);
       this.dialog
         .open(RemittancePreviewDialogComponent, { width: '420px', data: draft })
         .afterClosed()
         .subscribe((saved) => {
-          if (saved) this.refresh();
+          if (saved) void this.refresh();
         });
     } catch {
       this.snack.open('Could not build preview', 'OK', { duration: 2500 });

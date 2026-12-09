@@ -4,7 +4,7 @@ import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/materia
 import { MatButtonModule } from '@angular/material/button';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { RemittanceBatch } from '../../../core/models';
-import { DataService } from '../../../core/services/data.service';
+import { AsyncDataService } from '../../../core/services/async-data.service';
 
 @Component({
   selector: 'qbc-remittance-preview-dialog',
@@ -47,15 +47,15 @@ import { DataService } from '../../../core/services/data.service';
 })
 export class RemittancePreviewDialogComponent {
   readonly data = inject(MAT_DIALOG_DATA) as RemittanceBatch;
-  private readonly dataService = inject(DataService);
+  private readonly dataService = inject(AsyncDataService).api;
   private readonly dialogRef = inject(MatDialogRef<RemittancePreviewDialogComponent>);
   private readonly snack = inject(MatSnackBar);
 
   error = '';
 
-  save(): void {
+  async save(): Promise<void> {
     try {
-      this.dataService.saveRemittance(this.data);
+      await this.dataService.saveRemittance(this.data);
     } catch (e) {
       this.error = (e as Error).message;
       return;

@@ -1,6 +1,7 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject } from '@angular/core';
-import { DataService } from '../../../core/services/data.service';
+import { Component, inject, signal } from '@angular/core';
+import { AsyncDataService } from '../../../core/services/async-data.service';
+import { AuditEntry } from '../../../core/models';
 import { PageHeaderComponent } from '../../../shared/page-header.component';
 
 @Component({
@@ -15,7 +16,7 @@ import { PageHeaderComponent } from '../../../shared/page-header.component';
           <tr><th>When</th><th>Who</th><th>Action</th><th>Record</th><th>Detail</th></tr>
         </thead>
         <tbody>
-          @for (e of entries; track e.id) {
+          @for (e of entries(); track e.id) {
             <tr>
               <td>{{ e.at | date: 'medium' }}</td>
               <td>{{ e.actor }}</td>
@@ -39,5 +40,10 @@ import { PageHeaderComponent } from '../../../shared/page-header.component';
   ],
 })
 export class AuditPageComponent {
-  readonly entries = inject(DataService).getAuditLog().slice(0, 500);
+  private readonly data = inject(AsyncDataService).api;
+  readonly entries = signal<AuditEntry[]>([]);
+
+  constructor() {
+    void this.data.getAuditLog().then((list) => this.entries.set(list.slice(0, 500)));
+  }
 }

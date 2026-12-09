@@ -4,7 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { AuthService } from '../../core/services/auth.service';
-import { DataService } from '../../core/services/data.service';
+import { AsyncDataService } from '../../core/services/async-data.service';
 import {
   FAILURE_REASON_LABELS,
   FailureReason,
@@ -34,20 +34,20 @@ import { SaleProductsPipe } from '../../shared/sale-products.pipe';
 })
 export class DriverInboxComponent implements OnInit {
   private readonly auth = inject(AuthService);
-  private readonly data = inject(DataService);
+  private readonly data = inject(AsyncDataService).api;
   private readonly snack = inject(MatSnackBar);
   readonly orders = signal<Sale[]>([]);
   readonly labels = SALE_STATUS_LABELS;
 
-  ngOnInit(): void {
-    this.refresh();
+  async ngOnInit(): Promise<void> {
+    await this.refresh();
   }
 
-  refresh(): void {
+  async refresh(): Promise<void> {
     const driverId = this.auth.user()?.driverId;
     if (!driverId) return;
     this.orders.set(
-      this.data.getSales({ driverId }).filter((s) =>
+      (await this.data.getSales({ driverId })).filter((s) =>
         ['dispatched', 'out_for_delivery', 'confirmed', 'packed'].includes(s.status)
       )
     );
@@ -66,39 +66,39 @@ export class DriverInboxComponent implements OnInit {
   }
 
   balanceDue(sale: Sale): number {
-    return this.data.codBalanceDue(sale);
+    return Math.max(0, sale.codAmount - (sale.codPaidAmount ?? 0));
   }
 
   submitDelivery(sale: Sale, cash: string, note: string): void {
-    this.attempt(
+    void this.attempt(
       () => this.data.recordDelivery(sale.id, { cashCollected: Number(cash || 0), note }),
       'Delivery recorded'
     );
   }
 
   submitFailure(sale: Sale, reason: string, note: string): void {
-    this.attempt(
+    void this.attempt(
       () => this.data.recordFailedDelivery(sale.id, reason as FailureReason, note),
       'Failed attempt recorded'
     );
   }
 
-  private attempt(action: () => unknown, done: string): void {
+  private async attempt(action: () => Promise<unknown>, done: string): Promise<void> {
     try {
-      action();
+      await action();
       this.openForm.set(null);
       this.snack.open(done, 'OK', { duration: 2500 });
-      this.refresh();
+      await this.refresh();
     } catch (e) {
       this.snack.open((e as Error).message, 'Dismiss', { duration: 4500 });
     }
   }
 
-  advance(sale: Sale, next: SaleStatus): void {
+  async advance(sale: Sale, next: SaleStatus): Promise<void> {
     try {
-      this.data.updateSaleStatus(sale.id, next);
+      await this.data.updateSaleStatus(sale.id, next);
       this.snack.open(`Updated to ${this.labels[next]}`, 'OK', { duration: 2000 });
-      this.refresh();
+      await this.refresh();
     } catch (e) {
       this.snack.open((e as Error).message, 'Dismiss', { duration: 4000 });
     }
