@@ -49,6 +49,46 @@ const HEADER_ALIASES: Record<string, string> = {
   order_status: 'orderStatus',
 };
 
+/**
+ * Order used when a slash date such as 03/04/2026 could be read either way.
+ * Kenyan merchants use day/month. Dates with a number above 12 are never ambiguous and are
+ * always read correctly regardless of this setting. Becomes a per-company setting in the SaaS phase.
+ */
+export const AMBIGUOUS_SLASH_DATE_ORDER: 'dmy' | 'mdy' = 'dmy';
+
+/** Converts `a/b/yyyy` to `yyyy-mm-dd`, or undefined when it is not a real date. */
+export function slashDateToIso(a: number, b: number, year: string): string | undefined {
+  let day: number;
+  let month: number;
+  if (a > 12 && b <= 12) {
+    day = a;
+    month = b;
+  } else if (b > 12 && a <= 12) {
+    month = a;
+    day = b;
+  } else if (a <= 12 && b <= 12) {
+    if (AMBIGUOUS_SLASH_DATE_ORDER === 'dmy') {
+      day = a;
+      month = b;
+    } else {
+      month = a;
+      day = b;
+    }
+  } else {
+    return undefined;
+  }
+  const y = Number(year);
+  const check = new Date(Date.UTC(y, month - 1, day));
+  if (
+    check.getUTCFullYear() !== y ||
+    check.getUTCMonth() !== month - 1 ||
+    check.getUTCDate() !== day
+  ) {
+    return undefined;
+  }
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
 @Injectable({ providedIn: 'root' })
 export class CsvOrderParserService {
   parse(csvText: string): { rows: BulkOrderRow[]; errors: string[] } {
@@ -109,12 +149,16 @@ export class CsvOrderParserService {
     if (!productName) throw new Error('product_name is required');
 
     const quantity = this.num(record['quantity'], 1);
-    const unitPrice = this.num(record['unitPrice'], 0);
+    let unitPrice = this.num(record['unitPrice'], 0);
     const deliveryFee = this.num(record['deliveryFee'], 200);
     let codAmount = record['codAmount'] ? this.num(record['codAmount'], 0) : quantity * unitPrice;
     const paymentRaw = (record['paymentMethod'] || 'cod').toLowerCase();
     const paymentMethod = paymentRaw === 'prepaid' ? 'prepaid' : 'cod';
     if (paymentMethod === 'prepaid') codAmount = 0;
+    // Many merchant sheets give only the COD amount and quantity, no unit price.
+    if (paymentMethod === 'cod' && unitPrice === 0 && codAmount > 0) {
+      unitPrice = Math.round((codAmount / Math.max(1, quantity)) * 100) / 100;
+    }
 
     return {
       rowNumber,
@@ -149,13 +193,7 @@ export class CsvOrderParserService {
 
     const slash = raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
     if (slash) {
-      const a = Number(slash[1]);
-      const b = Number(slash[2]);
-      const year = slash[3];
-      // Sheet uses US-style MM/DD/YYYY (e.g. 03/09/2026)
-      const month = String(a).padStart(2, '0');
-      const day = String(b).padStart(2, '0');
-      return `${year}-${month}-${day}`;
+      return slashDateToIso(Number(slash[1]), Number(slash[2]), slash[3]);
     }
 
     return undefined;

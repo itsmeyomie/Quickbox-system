@@ -1,3 +1,4 @@
+import { normalizePhone } from './phone';
 import { mapSheetStatusToSaleStatus } from './sheet-status-map';
 import { BulkOrderRow } from './types';
 
@@ -116,17 +117,21 @@ function toBulkRow(record: Record<string, string>, rowNumber: number): BulkOrder
   if (!productName) throw new Error('product_name is required');
 
   const quantity = num(record['quantity'], 1);
-  const unitPrice = num(record['unitPrice'], 0);
+  let unitPrice = num(record['unitPrice'], 0);
   const deliveryFee = num(record['deliveryFee'], 200);
   let codAmount = record['codAmount'] ? num(record['codAmount'], 0) : quantity * unitPrice;
   const paymentRaw = (record['paymentMethod'] || 'cod').toLowerCase();
   const paymentMethod = paymentRaw === 'prepaid' ? 'prepaid' : 'cod';
   if (paymentMethod === 'prepaid') codAmount = 0;
+  // Many merchant sheets give only the COD amount and quantity, no unit price.
+  if (paymentMethod === 'cod' && unitPrice === 0 && codAmount > 0) {
+    unitPrice = Math.round((codAmount / Math.max(1, quantity)) * 100) / 100;
+  }
 
   return {
     rowNumber,
     customerName,
-    customerPhone,
+    customerPhone: normalizePhone(customerPhone),
     addressLine1,
     city: record['city'] || 'Nairobi',
     zone: record['zone'] || undefined,
@@ -155,12 +160,49 @@ function parseDate(value: string | undefined): string | undefined {
 
   const slash = raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
   if (slash) {
-    const month = String(Number(slash[1])).padStart(2, '0');
-    const day = String(Number(slash[2])).padStart(2, '0');
-    return `${slash[3]}-${month}-${day}`;
+    return slashDateToIso(Number(slash[1]), Number(slash[2]), slash[3]);
   }
 
   return undefined;
+}
+
+/**
+ * Order used when a slash date such as 03/04/2026 could be read either way.
+ * Kenyan merchants use day/month. Dates with a number above 12 are never ambiguous.
+ * Keep in step with src/app/core/services/csv-order-parser.service.ts.
+ */
+const AMBIGUOUS_SLASH_DATE_ORDER: 'dmy' | 'mdy' = 'dmy';
+
+export function slashDateToIso(a: number, b: number, year: string): string | undefined {
+  let day: number;
+  let month: number;
+  if (a > 12 && b <= 12) {
+    day = a;
+    month = b;
+  } else if (b > 12 && a <= 12) {
+    month = a;
+    day = b;
+  } else if (a <= 12 && b <= 12) {
+    if (AMBIGUOUS_SLASH_DATE_ORDER === 'dmy') {
+      day = a;
+      month = b;
+    } else {
+      month = a;
+      day = b;
+    }
+  } else {
+    return undefined;
+  }
+  const y = Number(year);
+  const check = new Date(Date.UTC(y, month - 1, day));
+  if (
+    check.getUTCFullYear() !== y ||
+    check.getUTCMonth() !== month - 1 ||
+    check.getUTCDate() !== day
+  ) {
+    return undefined;
+  }
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 
 function num(value: string | undefined, fallback: number): number {

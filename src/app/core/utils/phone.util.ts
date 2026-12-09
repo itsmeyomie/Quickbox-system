@@ -1,21 +1,32 @@
 /** Normalize Kenyan numbers to E.164 (+254…). */
 export function normalizePhone(phone: string, defaultCountry = '254'): string {
-  let p = phone.trim().replace(/\s+/g, '');
+  const p = phone.trim().replace(/\s+/g, '');
   if (!p) return p;
   if (p.startsWith('+')) {
-    return '+' + p.slice(1).replace(/\D/g, '');
+    return dropStrayTrunkZero('+' + p.slice(1).replace(/\D/g, ''), defaultCountry);
   }
   const digits = p.replace(/\D/g, '');
   if (digits.startsWith('0') && digits.length >= 10) {
     return `+${defaultCountry}${digits.slice(1)}`;
   }
   if (digits.startsWith(defaultCountry)) {
-    return `+${digits}`;
+    return dropStrayTrunkZero(`+${digits}`, defaultCountry);
   }
   if (digits.length === 9) {
     return `+${defaultCountry}${digits}`;
   }
   return `+${digits}`;
+}
+
+/**
+ * Merchant sheets often hold numbers like 2540729329428 (country code + the local leading 0).
+ * National numbers never start with 0 after the country code, so the 0 is removed.
+ */
+function dropStrayTrunkZero(e164: string, defaultCountry: string): string {
+  const prefix = `+${defaultCountry}`;
+  if (!e164.startsWith(prefix)) return e164;
+  const rest = e164.slice(prefix.length);
+  return rest.length === 10 && rest.startsWith('0') ? `${prefix}${rest.slice(1)}` : e164;
 }
 
 /** Digits only, international format — required for wa.me links. */
