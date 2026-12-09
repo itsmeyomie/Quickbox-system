@@ -11,7 +11,7 @@
     <mat-form-field appearance="outline">
       <mat-label>Driver</mat-label>
       <mat-select [(ngModel)]="assignDriverId[o.id]">
-        @for (d of drivers; track d.id) {
+        @for (d of drivers(); track d.id) {
           <mat-option [value]="d.id">{{ d.name }}</mat-option>
         }
       </mat-select>

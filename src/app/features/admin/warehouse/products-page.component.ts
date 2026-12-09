@@ -4,7 +4,7 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
-import { DataService } from '../../../core/services/data.service';
+import { AsyncDataService } from '../../../core/services/async-data.service';
 import { Product, ProductWarehouseStockLine } from '../../../core/models';
 import { PageHeaderComponent } from '../../../shared/page-header.component';
 
@@ -23,7 +23,7 @@ import { PageHeaderComponent } from '../../../shared/page-header.component';
   styleUrl: './products-page.component.scss',
 })
 export class ProductsPageComponent {
-  private readonly data = inject(DataService);
+  private readonly data = inject(AsyncDataService).api;
   private readonly snack = inject(MatSnackBar);
 
   readonly search = signal('');
@@ -72,12 +72,24 @@ export class ProductsPageComponent {
 
   constructor() {
     void this.snack;
-    this.loadData();
+    void this.loadData();
   }
 
-  private loadData(): void {
-    this.rows.set(this.data.getProducts());
-    this.locationRows.set(this.data.getProductWarehouseStockLines());
+  private readonly onHandMap = signal<Record<string, number>>({});
+  private readonly reservedMap = signal<Record<string, number>>({});
+
+  private async loadData(): Promise<void> {
+    const products = await this.data.getProducts();
+    this.rows.set(products);
+    this.locationRows.set(await this.data.getProductWarehouseStockLines());
+    const onHand: Record<string, number> = {};
+    const reserved: Record<string, number> = {};
+    for (const p of products) {
+      onHand[p.id] = await this.data.getTotalStockByProduct(p.id);
+      reserved[p.id] = await this.data.getTotalReservedByProduct(p.id);
+    }
+    this.onHandMap.set(onHand);
+    this.reservedMap.set(reserved);
   }
 
   onSearch(ev: Event): void {
@@ -86,16 +98,16 @@ export class ProductsPageComponent {
   }
 
   refresh(): void {
-    this.loadData();
+    void this.loadData();
     this.snack.open('Stock data refreshed', 'OK', { duration: 1500 });
   }
 
   onHand(productId: string): number {
-    return this.data.getTotalStockByProduct(productId);
+    return this.onHandMap()[productId] ?? 0;
   }
 
   reserved(productId: string): number {
-    return this.data.getTotalReservedByProduct(productId);
+    return this.reservedMap()[productId] ?? 0;
   }
 
   available(productId: string): number {

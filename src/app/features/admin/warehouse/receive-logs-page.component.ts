@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { MatTableModule } from '@angular/material/table';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { DataService } from '../../../core/services/data.service';
+import { AsyncDataService } from '../../../core/services/async-data.service';
 import { ReceiveLog } from '../../../core/models';
 import { PageHeaderComponent } from '../../../shared/page-header.component';
 
@@ -14,7 +14,7 @@ import { PageHeaderComponent } from '../../../shared/page-header.component';
   styleUrl: './receive-logs-page.component.scss',
 })
 export class ReceiveLogsPageComponent {
-  private readonly data = inject(DataService);
+  private readonly data = inject(AsyncDataService).api;
   private readonly snack = inject(MatSnackBar);
 
   readonly rows = signal<ReceiveLog[]>([]);
@@ -22,11 +22,11 @@ export class ReceiveLogsPageComponent {
 
   constructor() {
     void this.snack;
-    this.refresh();
+    void this.refresh();
   }
 
-  refresh(): void {
-    this.rows.set(this.data.getReceiveLogs());
+  async refresh(): Promise<void> {
+    this.rows.set(await this.data.getReceiveLogs());
   }
 
   lineSummary(log: ReceiveLog): string {

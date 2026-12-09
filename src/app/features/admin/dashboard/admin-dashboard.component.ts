@@ -2,7 +2,7 @@ import { CurrencyPipe } from '@angular/common';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
-import { DataService } from '../../../core/services/data.service';
+import { AsyncDataService } from '../../../core/services/async-data.service';
 import { DashboardStats } from '../../../core/models';
 import { PageHeaderComponent } from '../../../shared/page-header.component';
 
@@ -14,10 +14,10 @@ import { PageHeaderComponent } from '../../../shared/page-header.component';
   styleUrl: './admin-dashboard.component.scss',
 })
 export class AdminDashboardComponent implements OnInit {
-  private readonly data = inject(DataService);
+  private readonly data = inject(AsyncDataService).api;
   readonly stats = signal<DashboardStats | null>(null);
 
-  ngOnInit(): void {
-    this.stats.set(this.data.getDashboardStats());
+  async ngOnInit(): Promise<void> {
+    this.stats.set(await this.data.getDashboardStats());
   }
 }

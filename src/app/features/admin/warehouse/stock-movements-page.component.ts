@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { MatTableModule } from '@angular/material/table';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { DataService } from '../../../core/services/data.service';
+import { AsyncDataService } from '../../../core/services/async-data.service';
 import { StockMovement } from '../../../core/models';
 import { PageHeaderComponent } from '../../../shared/page-header.component';
 
@@ -14,7 +14,7 @@ import { PageHeaderComponent } from '../../../shared/page-header.component';
   styleUrl: './stock-movements-page.component.scss',
 })
 export class StockMovementsPageComponent {
-  private readonly data = inject(DataService);
+  private readonly data = inject(AsyncDataService).api;
   private readonly snack = inject(MatSnackBar);
 
   readonly rows = signal<StockMovement[]>([]);
@@ -22,10 +22,10 @@ export class StockMovementsPageComponent {
 
   constructor() {
     void this.snack;
-    this.refresh();
+    void this.refresh();
   }
 
-  refresh(): void {
-    this.rows.set(this.data.getStockMovements());
+  async refresh(): Promise<void> {
+    this.rows.set(await this.data.getStockMovements());
   }
 }

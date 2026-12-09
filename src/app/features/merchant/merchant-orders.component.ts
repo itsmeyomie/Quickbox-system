@@ -5,7 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
 import { AuthService } from '../../core/services/auth.service';
-import { DataService } from '../../core/services/data.service';
+import { AsyncDataService } from '../../core/services/async-data.service';
 import { PrintService } from '../../core/services/print.service';
 import { SALE_STATUS_LABELS, Sale } from '../../core/models';
 import { StatusChipComponent } from '../../shared/status-chip.component';
@@ -28,17 +28,17 @@ import { SaleProductsPipe } from '../../shared/sale-products.pipe';
 })
 export class MerchantOrdersComponent implements OnInit {
   private readonly auth = inject(AuthService);
-  private readonly data = inject(DataService);
+  private readonly data = inject(AsyncDataService).api;
   private readonly print = inject(PrintService);
   private readonly snack = inject(MatSnackBar);
   readonly orders = signal<Sale[]>([]);
   readonly labels = SALE_STATUS_LABELS;
   readonly columns = ['orderNumber', 'customer', 'phone', 'products', 'status', 'cod', 'scheduled', 'actions'];
 
-  ngOnInit(): void {
+  async ngOnInit(): Promise<void> {
     const merchantId = this.auth.user()?.merchantId;
     if (merchantId) {
-      this.orders.set(this.data.getSales({ merchantId }));
+      this.orders.set(await this.data.getSales({ merchantId }));
     }
   }
 

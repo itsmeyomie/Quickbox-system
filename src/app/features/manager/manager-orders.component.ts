@@ -4,8 +4,8 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { FormsModule } from '@angular/forms';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { DataService } from '../../core/services/data.service';
-import { Sale } from '../../core/models';
+import { AsyncDataService } from '../../core/services/async-data.service';
+import { Driver, Sale } from '../../core/models';
 import { StatusChipComponent } from '../../shared/status-chip.component';
 import { SaleProductsPipe } from '../../shared/sale-products.pipe';
 
@@ -24,27 +24,28 @@ import { SaleProductsPipe } from '../../shared/sale-products.pipe';
   templateUrl: './manager-orders.component.html',
 })
 export class ManagerOrdersComponent implements OnInit {
-  private readonly data = inject(DataService);
+  private readonly data = inject(AsyncDataService).api;
   private readonly snack = inject(MatSnackBar);
   readonly unassigned = signal<Sale[]>([]);
-  readonly drivers = this.data.getDrivers();
+  readonly drivers = signal<Driver[]>([]);
   assignDriverId: Record<string, string> = {};
 
-  ngOnInit(): void {
-    this.refresh();
+  async ngOnInit(): Promise<void> {
+    this.drivers.set(await this.data.getDrivers());
+    await this.refresh();
   }
 
-  refresh(): void {
+  async refresh(): Promise<void> {
     this.unassigned.set(
-      this.data.getSales().filter((s) => ['confirmed', 'packed'].includes(s.status) && !s.assignedDriverId)
+      (await this.data.getSales()).filter((s) => ['confirmed', 'packed'].includes(s.status) && !s.assignedDriverId)
     );
   }
 
-  assign(sale: Sale): void {
+  async assign(sale: Sale): Promise<void> {
     const driverId = this.assignDriverId[sale.id];
     if (!driverId) return;
-    this.data.assignDriver(sale.id, driverId);
+    await this.data.assignDriver(sale.id, driverId);
     this.snack.open('Driver assigned', 'OK', { duration: 2000 });
-    this.refresh();
+    await this.refresh();
   }
 }

@@ -9,7 +9,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
 import { RouterLink } from '@angular/router';
-import { DataService } from '../../../core/services/data.service';
+import { AsyncDataService } from '../../../core/services/async-data.service';
 import { PrintService } from '../../../core/services/print.service';
 import { Sale } from '../../../core/models';
 import { PageHeaderComponent } from '../../../shared/page-header.component';
@@ -35,7 +35,7 @@ import { SaleProductsPipe } from '../../../shared/sale-products.pipe';
   styleUrl: './waybills-page.component.scss',
 })
 export class WaybillsPageComponent implements OnInit {
-  private readonly data = inject(DataService);
+  private readonly data = inject(AsyncDataService).api;
   private readonly print = inject(PrintService);
   private readonly snack = inject(MatSnackBar);
 
@@ -55,14 +55,14 @@ export class WaybillsPageComponent implements OnInit {
     'actions',
   ];
 
-  ngOnInit(): void {
-    this.refresh();
-    this.filter.valueChanges.subscribe(() => this.refresh());
+  async ngOnInit(): Promise<void> {
+    await this.refresh();
+    this.filter.valueChanges.subscribe(() => void this.refresh());
   }
 
-  refresh(): void {
+  async refresh(): Promise<void> {
     const mode = this.filter.value ?? 'unprinted';
-    let list = this.data.getSales();
+    let list = await this.data.getSales();
     if (mode === 'unprinted') {
       list = list.filter((s) => !s.waybillPrinted);
     }
