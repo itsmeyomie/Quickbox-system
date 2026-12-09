@@ -6,7 +6,10 @@ import { MemoryDbService } from '../data/memory-db.service';
 import {
   AccountingSummary,
   ALLOWED_TRANSITIONS,
+  AuditEntry,
   CallRecord,
+  FAILURE_REASON_LABELS,
+  FailureReason,
   MessageChannel,
   MessageRecord,
   MessageStatus,
@@ -42,12 +45,48 @@ import {
 import { QueryCacheService } from './query-cache.service';
 import { normalizePhone } from '../utils/phone.util';
 
+const round2 = (n: number): number => Math.round(n * 100) / 100;
+
 @Injectable({ providedIn: 'root' })
 export class DataService {
   private readonly store: IDataStore =
     inject(DATA_STORE, { optional: true }) ?? inject(MemoryDataStoreService);
   private readonly memoryDb = inject(MemoryDbService, { optional: true });
   private readonly queryCache = inject(QueryCacheService);
+  private actorProvider: () => string = () => 'system';
+
+  /** AuthService registers who is signed in so status and money changes carry a real name. */
+  setActorProvider(provider: () => string): void {
+    this.actorProvider = provider;
+  }
+
+  private actor(): string {
+    return this.actorProvider() || 'system';
+  }
+
+  private audit(
+    action: AuditEntry['action'],
+    entity: AuditEntry['entity'],
+    entityId: string,
+    detail: string
+  ): void {
+    this.store.saveAuditEntry({
+      id: `audit-${crypto.randomUUID().slice(0, 10)}`,
+      at: new Date().toISOString(),
+      actor: this.actor(),
+      action,
+      entity,
+      entityId,
+      detail,
+    });
+  }
+
+  getAuditLog(filters?: { entity?: AuditEntry['entity']; entityId?: string }): AuditEntry[] {
+    let list = this.store.getAuditLog();
+    if (filters?.entity) list = list.filter((a) => a.entity === filters.entity);
+    if (filters?.entityId) list = list.filter((a) => a.entityId === filters.entityId);
+    return list;
+  }
 
   /** In-memory DB helpers (testing / settings). */
   get memory(): IMemoryDataStore | null {
@@ -159,6 +198,12 @@ export class DataService {
     if (partial.status === 'completed' || partial.status === 'demo') {
       codPaidAmount = Math.min(sale.codAmount, codPaidAmount + partial.amount);
     }
+    this.audit(
+      'payment_recorded',
+      'sale',
+      saleId,
+      `M-Pesa ${partial.status}: ${partial.amount} from ${partial.phone}`
+    );
     return this.persistSale({
       ...sale,
       mpesaPayments: payments,
@@ -202,7 +247,7 @@ export class DataService {
       deliveryAddress: input.deliveryAddress,
       lineItems,
       status,
-      statusHistory: [{ status: 'pending', at: now, by: 'user' }],
+      statusHistory: [{ status: 'pending', at: now, by: this.actor() }],
       codAmount: input.codAmount,
       deliveryFee: input.deliveryFee,
       totalAmount: subtotal + input.deliveryFee,
@@ -219,7 +264,7 @@ export class DataService {
       updatedAt: now,
     };
     if (status !== 'pending') {
-      sale.statusHistory.push({ status, at: now, by: 'user' });
+      sale.statusHistory.push({ status, at: now, by: this.actor() });
     }
     return this.persistSale(sale);
   }
@@ -246,10 +291,14 @@ export class DataService {
       throw new Error(`Cannot transition from ${sale.status} to ${status}`);
     }
     const now = new Date().toISOString();
-    const change: StatusChange = { status, at: now, by: 'user', note };
+    const previous = sale.status;
+    const change: StatusChange = { status, at: now, by: this.actor(), note };
     sale.status = status;
     sale.statusHistory = [...sale.statusHistory, change];
     sale.updatedAt = now;
+    if (previous !== status) {
+      this.audit('status_changed', 'sale', saleId, `${previous} → ${status}${note ? ` (${note})` : ''}`);
+    }
     return this.persistSale(sale);
   }
 
@@ -260,6 +309,94 @@ export class DataService {
     sale.assignedDriverId = driverId;
     sale.assignedDriverName = driver.name;
     sale.updatedAt = new Date().toISOString();
+    this.audit('driver_assigned', 'sale', saleId, `Assigned to ${driver.name}`);
+    return this.persistSale(sale);
+  }
+
+  /** When the order was delivered (from its history, not from the last edit time). */
+  deliveredAt(sale: Sale): string {
+    const entry = [...sale.statusHistory].reverse().find((h) => h.status === 'delivered');
+    return entry?.at ?? sale.updatedAt;
+  }
+
+  /**
+   * COD actually collected for an order. Uses the driver's recorded collection when present;
+   * otherwise digital (M-Pesa) payments; otherwise, for older delivered orders with no collection
+   * record (imports, demo data), the expected COD is assumed collected.
+   */
+  collectedCodAmount(sale: Sale): number {
+    if (sale.codCollectedAmount !== undefined) return sale.codCollectedAmount;
+    if ((sale.codPaidAmount ?? 0) > 0) return sale.codPaidAmount ?? 0;
+    return sale.status === 'delivered' ? sale.codAmount : 0;
+  }
+
+  /**
+   * Driver confirms delivery and the cash handed over now. Digital payments already received
+   * are added automatically. Less than the full COD needs an explanation.
+   */
+  recordDelivery(saleId: string, input: { cashCollected: number; note?: string }): Sale {
+    const sale = this.store.getSale(saleId);
+    if (!sale) throw new Error('Order not found');
+    if (sale.status !== 'out_for_delivery') {
+      throw new Error('Only orders that are out for delivery can be marked delivered');
+    }
+    const cash = round2(Number(input.cashCollected));
+    if (!Number.isFinite(cash) || cash < 0) throw new Error('Cash collected must be zero or more');
+    const due = this.codBalanceDue(sale);
+    if (cash > due) {
+      throw new Error(`Cash collected (${cash}) is more than the balance due (${due})`);
+    }
+    const digital = sale.codPaidAmount ?? 0;
+    const total = round2(digital + cash);
+    const note = input.note?.trim();
+    if (total < sale.codAmount && !note) {
+      throw new Error('Explain why less than the full amount was collected');
+    }
+    const now = new Date().toISOString();
+    const actor = this.actor();
+    sale.status = 'delivered';
+    sale.statusHistory = [
+      ...sale.statusHistory,
+      { status: 'delivered', at: now, by: actor, note: note || undefined },
+    ];
+    sale.codCollectedAmount = total;
+    sale.collectionMethod =
+      total === 0 ? undefined : digital > 0 && cash > 0 ? 'mixed' : digital > 0 ? 'mpesa' : 'cash';
+    sale.collectedAt = now;
+    sale.collectedBy = actor;
+    sale.collectionNote = note || undefined;
+    sale.failureReason = undefined;
+    sale.failureNote = undefined;
+    sale.updatedAt = now;
+    this.audit(
+      'delivery_recorded',
+      'sale',
+      saleId,
+      `Collected ${total} of ${sale.codAmount} (${sale.collectionMethod ?? 'none'})${note ? ` — ${note}` : ''}`
+    );
+    return this.persistSale(sale);
+  }
+
+  /** Driver reports a failed attempt; a reason is required. */
+  recordFailedDelivery(saleId: string, reason: FailureReason, note?: string): Sale {
+    const sale = this.store.getSale(saleId);
+    if (!sale) throw new Error('Order not found');
+    if (sale.status !== 'out_for_delivery') {
+      throw new Error('Only orders that are out for delivery can be marked failed');
+    }
+    const cleanNote = note?.trim();
+    if (reason === 'other' && !cleanNote) throw new Error('Describe what happened');
+    const now = new Date().toISOString();
+    const label = FAILURE_REASON_LABELS[reason];
+    sale.status = 'failed';
+    sale.statusHistory = [
+      ...sale.statusHistory,
+      { status: 'failed', at: now, by: this.actor(), note: cleanNote ? `${label}: ${cleanNote}` : label },
+    ];
+    sale.failureReason = reason;
+    sale.failureNote = cleanNote || undefined;
+    sale.updatedAt = now;
+    this.audit('delivery_failed', 'sale', saleId, cleanNote ? `${label} — ${cleanNote}` : label);
     return this.persistSale(sale);
   }
 
@@ -570,8 +707,80 @@ export class DataService {
     return list;
   }
 
+  getRemittance(id: string): RemittanceBatch | undefined {
+    return this.store.getRemittances().find((r) => r.id === id);
+  }
+
+  /**
+   * Saves a batch and locks its orders so they cannot be paid in a second batch.
+   * Throws if any order already belongs to a different active batch.
+   */
   saveRemittance(batch: RemittanceBatch): RemittanceBatch {
-    return this.store.saveRemittance(batch);
+    const ids = batch.saleIds ?? [];
+    if (batch.status !== 'reversed') {
+      for (const id of ids) {
+        const sale = this.store.getSale(id);
+        if (sale?.remittanceBatchId && sale.remittanceBatchId !== batch.id) {
+          throw new Error(`Order ${sale.orderNumber} is already in remittance ${sale.remittanceBatchId}`);
+        }
+      }
+    }
+    const saved = this.store.saveRemittance(batch);
+    if (saved.status !== 'reversed') {
+      for (const id of ids) {
+        const sale = this.store.getSale(id);
+        if (sale && sale.remittanceBatchId !== saved.id) {
+          this.persistSale({ ...sale, remittanceBatchId: saved.id });
+        }
+      }
+    }
+    this.audit(
+      'remittance_saved',
+      'remittance',
+      saved.id,
+      `${saved.merchantName ?? saved.merchantId}: ${saved.orderCount} orders, net ${saved.netPayable}`
+    );
+    return saved;
+  }
+
+  /** Marks a draft batch as paid to the merchant; a payment reference is required. */
+  markRemittancePaid(batchId: string, reference: string): RemittanceBatch {
+    const batch = this.getRemittance(batchId);
+    if (!batch) throw new Error('Remittance not found');
+    if (batch.status !== 'draft') throw new Error('Only draft batches can be marked paid');
+    const ref = reference.trim();
+    if (!ref) throw new Error('Enter the payment reference (M-Pesa code, bank reference, or cheque)');
+    const saved = this.store.saveRemittance({
+      ...batch,
+      status: 'paid',
+      paidAt: new Date().toISOString(),
+      paymentReference: ref,
+    });
+    this.audit('remittance_paid', 'remittance', batchId, `Paid, reference ${ref}`);
+    return saved;
+  }
+
+  /** Reverses a draft or paid batch and releases its orders so they can be included again. */
+  reverseRemittance(batchId: string, reason: string): RemittanceBatch {
+    const batch = this.getRemittance(batchId);
+    if (!batch) throw new Error('Remittance not found');
+    if (batch.status === 'reversed') throw new Error('This batch is already reversed');
+    const why = reason.trim();
+    if (!why) throw new Error('A reason is required to reverse a batch');
+    for (const id of batch.saleIds ?? []) {
+      const sale = this.store.getSale(id);
+      if (sale?.remittanceBatchId === batchId) {
+        this.persistSale({ ...sale, remittanceBatchId: undefined });
+      }
+    }
+    const saved = this.store.saveRemittance({
+      ...batch,
+      status: 'reversed',
+      reversedAt: new Date().toISOString(),
+      reversalReason: why,
+    });
+    this.audit('remittance_reversed', 'remittance', batchId, `Reversed: ${why}`);
+    return saved;
   }
 
   /** Confirms all reads/writes go through the injected store (memory in dev). */
@@ -631,12 +840,14 @@ export class DataService {
     const sales = this.getSales();
     const remittances = this.store.getRemittances();
     return {
-      incomeToday: sales
-        .filter((s) => s.status === 'delivered' && s.updatedAt.slice(0, 10) === today)
-        .reduce((sum, s) => sum + s.codAmount, 0),
+      incomeToday: round2(
+        sales
+          .filter((s) => s.status === 'delivered' && this.deliveredAt(s).slice(0, 10) === today)
+          .reduce((sum, s) => sum + this.collectedCodAmount(s), 0)
+      ),
       remittancesPending: remittances.filter((r) => r.status === 'draft').length,
       remittancesPaidMonth: remittances.filter(
-        (r) => r.status === 'paid' && r.createdAt.slice(0, 7) === monthPrefix
+        (r) => r.status === 'paid' && (r.paidAt ?? r.createdAt).slice(0, 7) === monthPrefix
       ).length,
       codOutstanding: sales
         .filter((s) =>
@@ -792,17 +1003,20 @@ export class DataService {
   createRemittancePreview(merchantId: string, periodStart: string, periodEnd: string): RemittanceBatch {
     const merchant = this.getMerchant(merchantId);
     if (!merchant) throw new Error('Merchant not found');
+    // Delivered orders in the period that are not already in an active batch.
     const inPeriod = this.getSales().filter((s) => {
       if (s.merchantId !== merchantId || s.status !== 'delivered') return false;
-      const day = s.updatedAt.slice(0, 10);
+      if (s.remittanceBatchId) return false;
+      const day = this.deliveredAt(s).slice(0, 10);
       return day >= periodStart && day <= periodEnd;
     });
-    const grossCod = inPeriod.reduce((sum, s) => sum + s.codAmount, 0);
+    const grossCod = inPeriod.reduce((sum, s) => sum + this.collectedCodAmount(s), 0);
     const deliveryFees = inPeriod.reduce((sum, s) => sum + s.deliveryFee, 0);
     const codFees = grossCod * (merchant.codFeePercent / 100);
-    const netPayable = grossCod - codFees;
-    const round2 = (n: number) => Math.round(n * 100) / 100;
+    // Merchant receives what was collected, minus our delivery fees and the COD handling fee.
+    const netPayable = grossCod - deliveryFees - codFees;
     return {
+      saleIds: inPeriod.map((s) => s.id),
       id: `remit-${crypto.randomUUID().slice(0, 8)}`,
       orgId: this.store.getOrg().id,
       merchantId,

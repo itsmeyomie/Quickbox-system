@@ -157,6 +157,12 @@ export class MemoryDataStoreService implements IMemoryDataStore {
   saveWebhookDelivery(d: Parameters<MemoryDbService['saveWebhookDelivery']>[0]) {
     return this.db.saveWebhookDelivery(d);
   }
+  getAuditLog() {
+    return this.db.getAuditLog();
+  }
+  saveAuditEntry(entry: Parameters<MemoryDbService['saveAuditEntry']>[0]) {
+    return this.db.saveAuditEntry(entry);
+  }
 
   resetDemo(): void {
     this.db.resetToSeed();

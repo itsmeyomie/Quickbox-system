@@ -45,7 +45,7 @@ export class RemittancesPageComponent implements OnInit {
   readonly periodStart = new FormControl(this.monthStart());
   readonly periodEnd = new FormControl(this.today());
 
-  readonly displayedColumns = ['merchant', 'period', 'orders', 'gross', 'fees', 'net', 'status'];
+  readonly displayedColumns = ['merchant', 'period', 'orders', 'gross', 'fees', 'net', 'status', 'actions'];
 
   ngOnInit(): void {
     this.merchants.set(this.data.getMerchants());
@@ -76,6 +76,28 @@ export class RemittancesPageComponent implements OnInit {
       list = list.filter((b) => b.status === st);
     }
     this.batches.set(list);
+  }
+
+  markPaid(batch: RemittanceBatch): void {
+    const ref = window.prompt('Payment reference (M-Pesa code, bank reference or cheque no.)');
+    if (ref === null) return;
+    this.run(() => this.data.markRemittancePaid(batch.id, ref), 'Marked as paid');
+  }
+
+  reverse(batch: RemittanceBatch): void {
+    const why = window.prompt('Why is this batch being reversed? Its orders will be released.');
+    if (why === null) return;
+    this.run(() => this.data.reverseRemittance(batch.id, why), 'Batch reversed');
+  }
+
+  private run(action: () => unknown, done: string): void {
+    try {
+      action();
+      this.snack.open(done, 'OK', { duration: 2500 });
+      this.refresh();
+    } catch (e) {
+      this.snack.open((e as Error).message, 'OK', { duration: 4000 });
+    }
   }
 
   openPreview(): void {

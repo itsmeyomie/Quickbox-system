@@ -1,4 +1,5 @@
 import {
+  AuditEntry,
   BinInventory,
   CallRecord,
   MessageRecord,
@@ -54,6 +55,7 @@ export interface MemoryDatabaseSnapshot {
   integrations?: IntegrationConnection[];
   webhookSubscriptions?: WebhookSubscription[];
   webhookDeliveries?: WebhookDelivery[];
+  auditLog?: AuditEntry[];
 }
 
 export interface MemoryDbStats {

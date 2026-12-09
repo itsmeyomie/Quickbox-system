@@ -1,4 +1,5 @@
 import {
+  AuditEntry,
   BinInventory,
   CallRecord,
   MessageRecord,
@@ -77,6 +78,8 @@ export interface IDataStore {
   saveWebhookSubscription(sub: WebhookSubscription): WebhookSubscription;
   toggleWebhookSubscription(id: string, active: boolean): void;
   saveWebhookDelivery(delivery: WebhookDelivery): WebhookDelivery;
+  getAuditLog(): AuditEntry[];
+  saveAuditEntry(entry: AuditEntry): AuditEntry;
   resetDemo(): void;
 }
 

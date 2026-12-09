@@ -25,10 +25,41 @@
         <button mat-flat-button color="primary" (click)="advance(o, 'out_for_delivery')">Out for delivery</button>
       }
       @if (o.status === 'out_for_delivery') {
-        <button mat-flat-button color="primary" (click)="advance(o, 'delivered')">Delivered</button>
-        <button mat-stroked-button color="warn" (click)="advance(o, 'failed')">Failed</button>
+        <button mat-flat-button color="primary" (click)="open(o, 'deliver')">Delivered</button>
+        <button mat-stroked-button color="warn" (click)="open(o, 'fail')">Failed</button>
       }
     </div>
+    @if (openForm(); as f) {
+      @if (f.id === o.id && f.mode === 'deliver') {
+        <div class="outcome-form">
+          <p>Balance to collect: <strong>{{ balanceDue(o) | currency:'KES':'symbol-narrow':'1.0-0' }}</strong></p>
+          <label>Cash collected (KES)
+            <input #cash type="number" min="0" inputmode="decimal" [value]="balanceDue(o)" />
+          </label>
+          <label>Note (required if less than the balance)
+            <input #dnote type="text" />
+          </label>
+          <button mat-flat-button color="primary" (click)="submitDelivery(o, cash.value, dnote.value)">Confirm delivery</button>
+          <button mat-button (click)="cancelForm()">Cancel</button>
+        </div>
+      }
+      @if (f.id === o.id && f.mode === 'fail') {
+        <div class="outcome-form">
+          <label>Reason
+            <select #reason>
+              @for (r of failureReasons; track r[0]) {
+                <option [value]="r[0]">{{ r[1] }}</option>
+              }
+            </select>
+          </label>
+          <label>Note
+            <input #fnote type="text" />
+          </label>
+          <button mat-flat-button color="warn" (click)="submitFailure(o, reason.value, fnote.value)">Record failed attempt</button>
+          <button mat-button (click)="cancelForm()">Cancel</button>
+        </div>
+      }
+    }
   </article>
 } @empty {
   <p class="empty">No deliveries assigned right now.</p>

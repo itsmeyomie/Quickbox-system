@@ -33,6 +33,7 @@ import {
   DEMO_WEBHOOK_SUBSCRIPTIONS,
 } from './demo-integrations';
 import {
+  AuditEntry,
   BinInventory,
   CallRecord,
   MessageRecord,
@@ -90,6 +91,7 @@ interface MemoryState {
   integrations: Map<string, IntegrationConnection>;
   webhookSubscriptions: Map<string, WebhookSubscription>;
   webhookDeliveries: Map<string, WebhookDelivery>;
+  auditLog: Map<string, AuditEntry>;
   orderSeq: number;
   lastUpdatedAt: string | null;
 }
@@ -142,6 +144,7 @@ export class MemoryDbService {
       integrations: new Map(),
       webhookSubscriptions: new Map(),
       webhookDeliveries: new Map(),
+      auditLog: new Map(),
       orderSeq: 105,
       lastUpdatedAt: null,
     };
@@ -320,6 +323,7 @@ export class MemoryDbService {
       integrations: [...this.state.integrations.values()],
       webhookSubscriptions: [...this.state.webhookSubscriptions.values()],
       webhookDeliveries: [...this.state.webhookDeliveries.values()],
+      auditLog: [...this.state.auditLog.values()],
     };
   }
 
@@ -377,6 +381,7 @@ export class MemoryDbService {
       webhookDeliveries: new Map(
         (snapshot.webhookDeliveries ?? []).map((d) => [d.id, structuredClone(d)])
       ),
+      auditLog: new Map((snapshot.auditLog ?? []).map((a) => [a.id, structuredClone(a)])),
       orderSeq: snapshot.orderSeq,
       lastUpdatedAt: snapshot.updatedAt,
     };
@@ -877,6 +882,20 @@ export class MemoryDbService {
   saveWebhookDelivery(delivery: WebhookDelivery): WebhookDelivery {
     const copy = structuredClone(delivery);
     this.state.webhookDeliveries.set(copy.id, copy);
+    this.touch();
+    return copy;
+  }
+
+  // ——— Audit log (append-only) ———
+  getAuditLog(): AuditEntry[] {
+    return [...this.state.auditLog.values()]
+      .map((a) => structuredClone(a))
+      .sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
+  }
+
+  saveAuditEntry(entry: AuditEntry): AuditEntry {
+    const copy = structuredClone(entry);
+    this.state.auditLog.set(copy.id, copy);
     this.touch();
     return copy;
   }

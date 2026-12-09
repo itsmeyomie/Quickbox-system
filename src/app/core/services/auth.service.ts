@@ -15,6 +15,8 @@ export class AuthService {
 
   constructor(private readonly router: Router) {
     this.restoreSession();
+    // Status and money changes in DataService record who made them.
+    this.data.setActorProvider(() => this.user()?.displayName ?? 'system');
   }
 
   private restoreSession(): void {

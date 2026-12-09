@@ -30,6 +30,7 @@ export class AdminLayoutComponent {
     },
     { section: 'System', path: '/admin/reports', label: 'Reports', icon: 'assessment' },
     { path: '/admin/users', label: 'Users & roles', icon: 'group' },
+    { path: '/admin/audit', label: 'Audit log', icon: 'history' },
     { path: '/admin/settings', label: 'Settings', icon: 'settings' },
   ];
 }

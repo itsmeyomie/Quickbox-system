@@ -153,14 +153,23 @@ describe('DataService money and workflow rules', () => {
       expect(batch.grossCod).toBe(3500);
       expect(batch.deliveryFees).toBe(600);
       expect(batch.codFees).toBe(70); // 2% of 3500
+      expect(batch.netPayable).toBe(2830); // 3500 − 600 delivery − 70 COD fee
       expect(batch.status).toBe('draft');
+      expect(batch.saleIds?.length).toBe(3);
     });
 
-    it('currently pays gross COD minus the COD fee only (delivery fees are NOT deducted — F-01)', () => {
+    it('pays collected COD minus delivery fees and the COD fee (F-01 fixed)', () => {
       makeSale({ cod: 1000, fee: 200, status: 'delivered' });
       const batch = data.createRemittancePreview(merchant.id, today(), today());
-      // If the owner decides delivery fees must be deducted, this expectation changes to 780.
-      expect(batch.netPayable).toBe(980);
+      // Same rule as the seeded demo batches: 84,000 − 2,400 − 1,680 = 79,920.
+      expect(batch.netPayable).toBe(780); // 1000 − 200 − 20
+    });
+
+    it('goes negative when fees exceed what was collected (merchant owes the courier)', () => {
+      makeSale({ cod: 0, fee: 200, status: 'delivered', paymentMethod: 'prepaid' });
+      const batch = data.createRemittancePreview(merchant.id, today(), today());
+      expect(batch.grossCod).toBe(0);
+      expect(batch.netPayable).toBe(-200);
     });
 
     it('ignores orders that are not delivered', () => {
@@ -209,7 +218,7 @@ describe('DataService money and workflow rules', () => {
       makeSale({ cod: 2000, status: 'delivered', merchantId: m.id });
       const batch = data.createRemittancePreview(m.id, today(), today());
       expect(batch.codFees).toBe(100);
-      expect(batch.netPayable).toBe(1900);
+      expect(batch.netPayable).toBe(1700); // 2000 − 200 delivery − 100 COD fee
     });
 
     it('throws for an unknown merchant', () => {
@@ -228,15 +237,15 @@ describe('DataService money and workflow rules', () => {
     });
   });
 
-  describe('Known defects (pending until fixed)', () => {
-    xit('F-02: an order in a saved remittance batch cannot be included in a second batch', () => {
+  describe('Finance rules (F-02, F-03, F-09 fixed)', () => {
+    it('F-02: an order in a saved remittance batch cannot be included in a second batch', () => {
       makeSale({ cod: 1000, status: 'delivered' });
       data.saveRemittance(data.createRemittancePreview(merchant.id, today(), today()));
       const second = data.createRemittancePreview(merchant.id, today(), today());
       expect(second.orderCount).toBe(0);
     });
 
-    xit('F-03: income and remittance use the amount actually collected, not the expected COD', () => {
+    it('F-03: income and remittance use the amount actually collected, not the expected COD', () => {
       const sale = makeSale({ cod: 1000, status: 'delivered' });
       data.recordMpesaPaymentAttempt(sale.id, {
         type: 'mpesa_stk',
@@ -248,13 +257,198 @@ describe('DataService money and workflow rules', () => {
       expect(batch.grossCod).toBe(400);
     });
 
-    xit('F-09: status history records the real user, not the word "user"', () => {
+    it('F-09: status history records the real user, not the word "user"', () => {
+      data.setActorProvider(() => 'Amina Otieno');
       const sale = makeSale({ cod: 100, status: 'pending' });
       const updated = data.updateSaleStatus(sale.id, 'confirmed')!;
       const last = updated.statusHistory[updated.statusHistory.length - 1];
-      expect(last.by).not.toBe('user');
+      expect(last.by).toBe('Amina Otieno');
+    });
+  });
+
+  describe('Driver delivery outcome', () => {
+    const outForDelivery = (cod = 1000) => makeSale({ cod, status: 'out_for_delivery' });
+
+    it('records cash collected and marks the order delivered', () => {
+      const sale = outForDelivery(1000);
+      const done = data.recordDelivery(sale.id, { cashCollected: 1000 });
+      expect(done.status).toBe('delivered');
+      expect(done.codCollectedAmount).toBe(1000);
+      expect(done.collectionMethod).toBe('cash');
+      expect(done.collectedAt).toBeTruthy();
+      expect(data.collectedCodAmount(done)).toBe(1000);
     });
 
+    it('adds digital payments already received to the cash handed over', () => {
+      const sale = outForDelivery(1000);
+      data.recordMpesaPaymentAttempt(sale.id, {
+        type: 'mpesa_stk',
+        amount: 400,
+        phone: '+254711000111',
+        status: 'completed',
+      });
+      const done = data.recordDelivery(sale.id, { cashCollected: 600 });
+      expect(done.codCollectedAmount).toBe(1000);
+      expect(done.collectionMethod).toBe('mixed');
+    });
+
+    it('rejects more cash than the balance due', () => {
+      const sale = outForDelivery(1000);
+      expect(() => data.recordDelivery(sale.id, { cashCollected: 1200 })).toThrowError(
+        /more than the balance due/
+      );
+    });
+
+    it('rejects negative or invalid cash', () => {
+      const sale = outForDelivery(1000);
+      expect(() => data.recordDelivery(sale.id, { cashCollected: -5 })).toThrow();
+      expect(() => data.recordDelivery(sale.id, { cashCollected: NaN })).toThrow();
+    });
+
+    it('needs an explanation when less than the full COD is collected', () => {
+      const sale = outForDelivery(1000);
+      expect(() => data.recordDelivery(sale.id, { cashCollected: 700 })).toThrowError(/Explain why/);
+      const done = data.recordDelivery(sale.id, {
+        cashCollected: 700,
+        note: 'Customer short of cash',
+      });
+      expect(done.codCollectedAmount).toBe(700);
+      expect(done.collectionNote).toBe('Customer short of cash');
+    });
+
+    it('feeds the remittance with what was really collected', () => {
+      const sale = outForDelivery(1000);
+      data.recordDelivery(sale.id, { cashCollected: 700, note: 'short' });
+      const batch = data.createRemittancePreview(merchant.id, today(), today());
+      expect(batch.grossCod).toBe(700);
+    });
+
+    it('only works for orders that are out for delivery', () => {
+      const pending = makeSale({ cod: 100, status: 'pending' });
+      expect(() => data.recordDelivery(pending.id, { cashCollected: 100 })).toThrow();
+      expect(() => data.recordFailedDelivery(pending.id, 'refused')).toThrow();
+      expect(() => data.recordDelivery('nope', { cashCollected: 1 })).toThrowError('Order not found');
+    });
+
+    it('records a failed delivery with its reason', () => {
+      const sale = outForDelivery(500);
+      const failed = data.recordFailedDelivery(sale.id, 'unreachable');
+      expect(failed.status).toBe('failed');
+      expect(failed.failureReason).toBe('unreachable');
+      expect(failed.statusHistory[failed.statusHistory.length - 1].note).toContain('not reachable');
+    });
+
+    it('needs a description when the reason is "other"', () => {
+      const sale = outForDelivery(500);
+      expect(() => data.recordFailedDelivery(sale.id, 'other')).toThrowError(
+        /Describe what happened/
+      );
+      expect(data.recordFailedDelivery(sale.id, 'other', 'Gate locked').failureNote).toBe(
+        'Gate locked'
+      );
+    });
+  });
+
+  describe('Remittance batch lifecycle', () => {
+    const saved = () =>
+      data.saveRemittance(data.createRemittancePreview(merchant.id, today(), today()));
+
+    it('locks the orders of a saved batch', () => {
+      const sale = makeSale({ cod: 1000, status: 'delivered' });
+      const batch = saved();
+      expect(data.getSale(sale.id)!.remittanceBatchId).toBe(batch.id);
+    });
+
+    it('refuses a second batch that contains an already-locked order', () => {
+      makeSale({ cod: 1000, status: 'delivered' });
+      const first = saved();
+      expect(() => data.saveRemittance({ ...first, id: 'remit-duplicate' })).toThrowError(
+        /already in remittance/
+      );
+    });
+
+    it('marks a draft batch paid and requires a reference', () => {
+      makeSale({ cod: 1000, status: 'delivered' });
+      const batch = saved();
+      expect(() => data.markRemittancePaid(batch.id, '  ')).toThrowError(/payment reference/);
+      const paid = data.markRemittancePaid(batch.id, 'QWE123XYZ');
+      expect(paid.status).toBe('paid');
+      expect(paid.paymentReference).toBe('QWE123XYZ');
+      expect(paid.paidAt).toBeTruthy();
+      expect(() => data.markRemittancePaid(batch.id, 'again')).toThrowError(/Only draft/);
+    });
+
+    it('reversal needs a reason, releases the orders, and cannot be repeated', () => {
+      const sale = makeSale({ cod: 1000, status: 'delivered' });
+      const batch = saved();
+      expect(() => data.reverseRemittance(batch.id, '')).toThrowError(/reason is required/);
+      const reversed = data.reverseRemittance(batch.id, 'Wrong period');
+      expect(reversed.status).toBe('reversed');
+      expect(reversed.reversalReason).toBe('Wrong period');
+      expect(data.getSale(sale.id)!.remittanceBatchId).toBeUndefined();
+      expect(() => data.reverseRemittance(batch.id, 'again')).toThrowError(/already reversed/);
+      // The released order can be remitted again, in the same period.
+      expect(data.createRemittancePreview(merchant.id, today(), today()).orderCount).toBe(1);
+    });
+
+    it('can reverse a paid batch', () => {
+      makeSale({ cod: 1000, status: 'delivered' });
+      const batch = saved();
+      data.markRemittancePaid(batch.id, 'REF1');
+      expect(data.reverseRemittance(batch.id, 'Bank returned payment').status).toBe('reversed');
+    });
+
+    it('counts a paid batch under paid this month, using the payment date', () => {
+      const before = data.getAccountingSummary();
+      makeSale({ cod: 1000, status: 'delivered' });
+      const batch = saved();
+      data.markRemittancePaid(batch.id, 'REF2');
+      const after = data.getAccountingSummary();
+      expect(after.remittancesPaidMonth - before.remittancesPaidMonth).toBe(1);
+      expect(after.remittancesPending).toBe(before.remittancesPending);
+    });
+
+    it('throws for unknown batches', () => {
+      expect(() => data.markRemittancePaid('nope', 'x')).toThrowError('Remittance not found');
+      expect(() => data.reverseRemittance('nope', 'x')).toThrowError('Remittance not found');
+    });
+  });
+
+  describe('Audit log', () => {
+    it('records status changes with who made them', () => {
+      data.setActorProvider(() => 'Brian (dispatcher)');
+      const sale = makeSale({ cod: 100, status: 'pending' });
+      data.updateSaleStatus(sale.id, 'confirmed');
+      const entries = data.getAuditLog({ entity: 'sale', entityId: sale.id });
+      expect(entries.length).toBe(1);
+      expect(entries[0].action).toBe('status_changed');
+      expect(entries[0].actor).toBe('Brian (dispatcher)');
+      expect(entries[0].detail).toContain('pending → confirmed');
+    });
+
+    it('records deliveries, payments, and remittance actions', () => {
+      const sale = makeSale({ cod: 1000, status: 'out_for_delivery' });
+      data.recordMpesaPaymentAttempt(sale.id, {
+        type: 'mpesa_stk',
+        amount: 200,
+        phone: '+254711000111',
+        status: 'completed',
+      });
+      data.recordDelivery(sale.id, { cashCollected: 800 });
+      const batch = data.saveRemittance(data.createRemittancePreview(merchant.id, today(), today()));
+      data.markRemittancePaid(batch.id, 'REF3');
+      const actions = data.getAuditLog().map((a) => a.action);
+      expect(actions).toContain('payment_recorded');
+      expect(actions).toContain('delivery_recorded');
+      expect(actions).toContain('remittance_saved');
+      expect(actions).toContain('remittance_paid');
+    });
+
+    it('does not log a status entry when nothing changed', () => {
+      const sale = makeSale({ cod: 100, status: 'confirmed' });
+      data.updateSaleStatus(sale.id, 'confirmed');
+      expect(data.getAuditLog({ entityId: sale.id }).length).toBe(0);
+    });
   });
 
   describe('Tracking tokens (F-15 fixed)', () => {

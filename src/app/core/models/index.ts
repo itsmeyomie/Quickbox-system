@@ -114,6 +114,59 @@ export interface Sale {
   codPaidAmount?: number;
   /** M-Pesa STK attempts / confirmations (append-only for audit). */
   mpesaPayments?: MpesaPaymentRecord[];
+  /**
+   * Total COD actually collected (digital + cash) when the driver recorded the delivery.
+   * Money reports use this; see `collectedCodAmount()` in DataService for the fallback for older orders.
+   */
+  codCollectedAmount?: number;
+  collectionMethod?: 'cash' | 'mpesa' | 'mixed';
+  collectedAt?: string;
+  collectedBy?: string;
+  /** Required explanation when less than the full COD was collected. */
+  collectionNote?: string;
+  /** Why the last delivery attempt failed (set with status `failed`). */
+  failureReason?: FailureReason;
+  failureNote?: string;
+  /** Set while the order is counted in an active (draft or paid) remittance batch; blocks double payment. */
+  remittanceBatchId?: string;
+}
+
+export type FailureReason =
+  | 'unreachable'
+  | 'refused'
+  | 'wrong_address'
+  | 'not_home'
+  | 'reschedule_requested'
+  | 'no_cash'
+  | 'other';
+
+export const FAILURE_REASON_LABELS: Record<FailureReason, string> = {
+  unreachable: 'Customer not reachable',
+  refused: 'Customer refused the parcel',
+  wrong_address: 'Wrong or incomplete address',
+  not_home: 'Nobody to receive',
+  reschedule_requested: 'Customer asked to reschedule',
+  no_cash: 'Customer had no cash',
+  other: 'Other (explain in note)',
+};
+
+/** Who did what, when — for money, status, and assignment changes. */
+export interface AuditEntry {
+  id: string;
+  at: string;
+  actor: string;
+  action:
+    | 'status_changed'
+    | 'driver_assigned'
+    | 'delivery_recorded'
+    | 'delivery_failed'
+    | 'payment_recorded'
+    | 'remittance_saved'
+    | 'remittance_paid'
+    | 'remittance_reversed';
+  entity: 'sale' | 'remittance';
+  entityId: string;
+  detail: string;
 }
 
 export interface MerchantSheetIntegration {
@@ -218,9 +271,16 @@ export interface RemittanceBatch {
   grossCod: number;
   deliveryFees: number;
   codFees: number;
+  /** Collected COD − delivery fees − COD fee. Negative means the merchant owes the courier. */
   netPayable: number;
   status: 'draft' | 'paid' | 'reversed';
   createdAt: string;
+  /** Orders counted in this batch; they are locked until the batch is reversed. */
+  saleIds?: string[];
+  paidAt?: string;
+  paymentReference?: string;
+  reversedAt?: string;
+  reversalReason?: string;
 }
 
 export interface CallRecord {
