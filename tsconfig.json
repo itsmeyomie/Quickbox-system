@@ -17,7 +17,8 @@
     "importHelpers": true,
     "target": "ES2022",
     "baseUrl": ".",
-    "paths": { "@qbc/data-core": ["packages/data-core/src/index.ts"] },
+    "paths": { "@qbc/data-core": ["packages/data-core/src/index.ts"],
+      "@qbc/adapter-firebase": ["packages/adapter-firebase/src/index.ts"] },
     "module": "ES2022"
   },
   "angularCompilerOptions": {

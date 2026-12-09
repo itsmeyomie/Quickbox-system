@@ -1,0 +1,8 @@
+{
+  "name": "@qbc/adapter-firebase",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Firestore implementation of the @qbc/data-core ports. Imports no firebase package; pass in an Admin SDK Firestore.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts"
+}

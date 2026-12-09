@@ -17,9 +17,16 @@ service cloud.firestore {
       }
     }
 
+    // Data written by the @qbc/adapter-firebase adapter. Only the server (Admin SDK, which ignores
+    // these rules) may touch it; browsers go through our API.
+    match /tenants/{tenant}/{document=**} {
+      allow read, write: if false;
+    }
+
     match /publicTracking/{token} {
-      allow read: if true;
-      allow write: if false;
+      // A single page can be fetched by its unguessable token, but the collection cannot be listed.
+      allow get: if true;
+      allow list, write: if false;
     }
   }
 }
