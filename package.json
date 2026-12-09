@@ -10,7 +10,7 @@
     "test:ci": "ng test --no-watch --browsers=ChromeHeadless",
     "verify:memory": "node tools/verify-memory-db.mjs",
     "verify:system": "node tools/verify-system-e2e.mjs",
-    "test:functions": "npm --prefix functions run build && node tools/test-functions-sheet-status.mjs && node tools/test-functions-csv-parser.mjs",
+    "test:functions": "npm --prefix functions run build && node tools/test-functions-sheet-status.mjs && node tools/test-functions-csv-parser.mjs && node tools/test-functions-money-api.mjs",
     "verify:all": "node tools/verify-memory-db.mjs && node tools/verify-system-e2e.mjs && npm run test:functions && npm run test:ci",
     "build:prod": "ng build --configuration production",
     "functions:install": "npm --prefix functions install",

@@ -13,11 +13,13 @@ import { cacheMemoryStats } from './cache/cache-layer';
 import { isRedisEnabled, redisPing } from './cache/redis-client';
 import { ensureBootstrap, getSale, listSales, memoryStoreStats } from './store/memory-store';
 import { mountMpesaRoutes, mpesaOAuthSmoke } from './mpesa/mpesa-routes';
+import { mountMoneyRoutes, MoneyApiDeps } from './v2/money-routes';
 
-export function createApiApp(): express.Express {
+export function createApiApp(moneyDeps?: MoneyApiDeps): express.Express {
   const app = express();
   app.use(express.json({ limit: '2mb' }));
   mountMpesaRoutes(app);
+  if (moneyDeps) mountMoneyRoutes(app, moneyDeps);
 
   app.get('/health', async (_req, res) => {
     ensureBootstrap();

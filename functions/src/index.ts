@@ -2,11 +2,12 @@ import * as admin from 'firebase-admin';
 import { onRequest } from 'firebase-functions/v2/https';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { createApiApp } from './api';
+import { productionMoneyDeps } from './v2/production';
 import { runScheduledSheetSync } from './scheduled/sync-sheets';
 
 admin.initializeApp();
 
-const apiApp = createApiApp();
+const apiApp = createApiApp(productionMoneyDeps());
 
 /** HTTPS API — deploy URL becomes environment.apiBaseUrl */
 export const api = onRequest(

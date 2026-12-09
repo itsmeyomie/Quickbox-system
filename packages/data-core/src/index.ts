@@ -97,8 +97,12 @@ export interface FilePort {
 export interface AuthUser {
   uid: string;
   email: string;
+  displayName?: string;
   tenantId: string;
   role: string;
+  /** Set for riders and merchant users, so access rules can check ownership. */
+  driverId?: string;
+  merchantId?: string;
 }
 
 export interface AuthPort {
