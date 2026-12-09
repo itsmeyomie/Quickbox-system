@@ -21,7 +21,7 @@ export class AdminLayoutComponent {
     { path: '/admin/drivers', label: 'Drivers', icon: 'two_wheeler' },
     { section: 'Finance', path: '/admin/accounting', label: 'Accounting', icon: 'account_balance' },
     { path: '/admin/remittances', label: 'Remittances', icon: 'payments' },
-    { section: 'Support', path: '/admin/call-center', label: 'WhatsApp', icon: 'chat' },
+    { section: 'Support', path: '/admin/call-center', label: 'Customer care', icon: 'chat' },
     { section: 'Warehouse', path: '/admin/warehouse', label: 'Warehouse', icon: 'warehouse' },
     {
       section: 'Integrations',

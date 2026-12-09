@@ -2,6 +2,7 @@ import {
   AuditEntry,
   BinInventory,
   CallRecord,
+  Ticket,
   MessageRecord,
   DashboardStats,
   DeliveryZone,
@@ -48,6 +49,8 @@ export interface IDataStore {
   saveRemittance(batch: RemittanceBatch): RemittanceBatch;
   getCalls(): CallRecord[];
   saveCall(record: CallRecord): CallRecord;
+  getTickets(): Ticket[];
+  saveTicket(ticket: Ticket): Ticket;
   getMessages(): MessageRecord[];
   saveMessage(record: MessageRecord): MessageRecord;
   getSystemUsers(): SystemUser[];

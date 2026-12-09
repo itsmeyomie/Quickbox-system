@@ -67,6 +67,12 @@ export class MemoryDataStoreService implements IMemoryDataStore {
   saveCall(record: Parameters<MemoryDbService['saveCall']>[0]) {
     return this.db.saveCall(record);
   }
+  getTickets() {
+    return this.db.getTickets();
+  }
+  saveTicket(ticket: Parameters<MemoryDbService['saveTicket']>[0]) {
+    return this.db.saveTicket(ticket);
+  }
   getMessages() {
     return this.db.getMessages();
   }

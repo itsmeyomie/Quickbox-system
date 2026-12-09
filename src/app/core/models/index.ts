@@ -294,7 +294,69 @@ export interface CallRecord {
   durationSec?: number;
   agentName: string;
   notes?: string;
+  /** How the call was made: normal phone/WhatsApp hand-off, or in-browser WebRTC audio. */
+  channel?: 'phone' | 'whatsapp' | 'webrtc';
+  /** Ticket opened or updated from this call. */
+  ticketId?: string;
   createdAt: string;
+}
+
+export type TicketPriority = 'low' | 'normal' | 'high' | 'urgent';
+export type TicketStatus = 'open' | 'in_progress' | 'escalated' | 'resolved' | 'closed';
+export type TicketCategory =
+  | 'delivery_delay'
+  | 'failed_delivery'
+  | 'wrong_item'
+  | 'cod_dispute'
+  | 'payment'
+  | 'rider_conduct'
+  | 'other';
+
+/** 0 = agent, 1 = supervisor, 2 = manager. */
+export type EscalationLevel = 0 | 1 | 2;
+
+export interface TicketEvent {
+  at: string;
+  actor: string;
+  action:
+    | 'created'
+    | 'assigned'
+    | 'note'
+    | 'in_progress'
+    | 'escalated'
+    | 'auto_escalated'
+    | 'resolved'
+    | 'closed'
+    | 'reopened';
+  detail?: string;
+}
+
+export interface Ticket {
+  id: string;
+  orgId: string;
+  number: string;
+  subject: string;
+  description?: string;
+  category: TicketCategory;
+  priority: TicketPriority;
+  status: TicketStatus;
+  customerPhone: string;
+  customerName?: string;
+  saleId?: string;
+  orderNumber?: string;
+  callId?: string;
+  /** The agent who opened and first handled the ticket (never changes). */
+  agent: string;
+  /** Who it sits with now (an agent, or the Supervisor / Manager queue after escalation). */
+  assignedTo: string;
+  escalationLevel: EscalationLevel;
+  slaDueAt: string;
+  firstResponseAt?: string;
+  resolvedAt?: string;
+  resolution?: string;
+  createdAt: string;
+  updatedAt: string;
+  events: TicketEvent[];
 }
 
 export type MessageChannel = 'sms' | 'whatsapp';

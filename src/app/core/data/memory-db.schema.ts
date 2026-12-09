@@ -2,6 +2,7 @@ import {
   AuditEntry,
   BinInventory,
   CallRecord,
+  Ticket,
   MessageRecord,
   DeliveryZone,
   Dispatch,
@@ -37,6 +38,7 @@ export interface MemoryDatabaseSnapshot {
   updatedAt: string;
   remittances?: RemittanceBatch[];
   calls?: CallRecord[];
+  tickets?: Ticket[];
   messages?: MessageRecord[];
   systemUsers?: SystemUser[];
   portalProfiles?: UserProfile[];

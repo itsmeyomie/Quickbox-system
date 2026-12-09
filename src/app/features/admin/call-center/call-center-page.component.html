@@ -1,8 +1,8 @@
 ﻿<qbc-page-header
-  title="WhatsApp"
-  subtitle="Call and message customers via WhatsApp. All activity is logged in QuickBox."
+  title="Customer care"
+  subtitle="Calls, tickets with escalation, and agent performance. Everything is logged."
   [backLink]="'/admin/dashboard'"
-  backLabel="â† Dashboard"
+  backLabel="← Dashboard"
 />
 
 <div class="stat-grid">
@@ -49,7 +49,148 @@
   </form>
 </mat-card>
 
+<mat-card class="softphone">
+  <div class="sp-head">
+    <h3>In-browser call</h3>
+    <span class="sp-line">Your line: <code>{{ rtc.lineId }}</code></span>
+  </div>
+  @if (!rtc.supported) {
+    <p class="sp-note">This browser cannot place in-browser calls.</p>
+  } @else if (rtc.state() === 'ringing') {
+    <div class="sp-row ring">
+      <strong>Incoming call from {{ rtc.incoming()?.fromName }}</strong>
+      <button mat-flat-button color="primary" type="button" (click)="rtc.accept()">Answer</button>
+      <button mat-stroked-button type="button" (click)="rtc.decline()">Decline</button>
+    </div>
+  } @else if (rtc.state() === 'calling' || rtc.state() === 'connected') {
+    <div class="sp-row">
+      <strong>{{ rtc.state() === 'calling' ? 'Calling ' + rtc.peerLabel() + '…' : 'Connected to ' + rtc.peerLabel() + ' · ' + mmss(rtc.seconds()) }}</strong>
+      <button mat-stroked-button type="button" (click)="rtc.toggleMute()">{{ rtc.muted() ? 'Unmute' : 'Mute' }}</button>
+      <button mat-flat-button color="primary" type="button" class="danger" (click)="endWebCall()">End call</button>
+    </div>
+  } @else {
+    <div class="sp-row">
+      <mat-form-field appearance="outline" class="sp-field">
+        <mat-label>Line to call</mat-label>
+        <input matInput [formControl]="lineToCall" placeholder="Paste the other tab's line id" />
+      </mat-form-field>
+      <button mat-flat-button color="primary" type="button" (click)="startWebCall()">Call</button>
+    </div>
+    <p class="sp-note">Open this page in a second tab, copy that tab's line id here and call. Calls are logged automatically. Calls between different devices need an online signalling adapter (see the plan).</p>
+  }
+  @if (rtc.error()) { <p class="sp-error">{{ rtc.error() }}</p> }
+</mat-card>
+
 <mat-tab-group animationDuration="0ms" (selectedIndexChange)="refresh()">
+  <mat-tab label="Tickets">
+    <div class="tab-body tickets">
+      <div class="ticket-list">
+        <div class="tl-head">
+          <h3>Tickets</h3>
+          <mat-form-field appearance="outline" class="tl-filter">
+            <mat-select [formControl]="ticketFilter">
+              <mat-option value="open">Open</mat-option>
+              <mat-option value="all">All</mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
+        @for (t of visibleTickets(); track t.id) {
+          <button type="button" class="ticket-row" [class.on]="t.id === selectedId()" (click)="selectedId.set(t.id)">
+            <span class="tr-top"><strong>{{ t.number }}</strong>
+              <span class="gloss-badge pri-{{ t.priority }}">{{ t.priority }}</span>
+              <span class="sla sla-{{ sla(t) }}">{{ sla(t) === 'overdue' ? 'Overdue' : sla(t) === 'due_soon' ? 'Due soon' : sla(t) === 'done' ? t.status : 'On time' }}</span>
+            </span>
+            <span class="tr-subject">{{ t.subject }}</span>
+            <span class="tr-meta">{{ t.customerName || t.customerPhone }} · with {{ t.assignedTo }}</span>
+          </button>
+        } @empty {
+          <p class="sp-note">No tickets here.</p>
+        }
+      </div>
+
+      <div class="ticket-detail">
+        @if (selected(); as t) {
+          <h3>{{ t.number }} · {{ t.subject }}</h3>
+          <p class="td-meta">{{ label(t.category) }} · {{ t.status.replace('_', ' ') }} · with {{ t.assignedTo }} · due {{ t.slaDueAt | date:'d MMM, HH:mm' }}</p>
+          @if (t.resolution) { <p class="td-res">Resolution: {{ t.resolution }}</p> }
+          <ol class="timeline">
+            @for (e of t.events; track $index) {
+              <li><span class="tl-when">{{ e.at | date:'d MMM, HH:mm' }}</span> <strong>{{ e.actor }}</strong> {{ e.action.replace('_', ' ') }}@if (e.detail) {: {{ e.detail }}}</li>
+            }
+          </ol>
+          <mat-form-field appearance="outline" class="full">
+            <mat-label>Note, escalation reason or resolution</mat-label>
+            <textarea matInput rows="2" [formControl]="actionText"></textarea>
+          </mat-form-field>
+          <div class="td-actions">
+            @if (t.status === 'resolved' || t.status === 'closed') {
+              <button mat-stroked-button type="button" (click)="act('reopen')">Reopen (needs reason)</button>
+              @if (t.status === 'resolved') { <button mat-flat-button color="primary" type="button" (click)="act('close')">Close</button> }
+            } @else {
+              <button mat-stroked-button type="button" (click)="act('note')">Add note</button>
+              <button mat-stroked-button type="button" (click)="act('start')">Start work</button>
+              <button mat-stroked-button type="button" [disabled]="t.escalationLevel >= 2" (click)="act('escalate')">Escalate to {{ t.escalationLevel === 0 ? 'supervisor' : 'manager' }}</button>
+              <button mat-flat-button color="primary" type="button" (click)="act('resolve')">Resolve</button>
+            }
+          </div>
+        } @else {
+          <p class="sp-note">Pick a ticket, or open a new one below.</p>
+        }
+        <form class="new-ticket" [formGroup]="ticketForm" (ngSubmit)="openTicket()">
+          <h4>Open a ticket</h4>
+          <div class="nt-grid">
+            <mat-form-field appearance="outline"><mat-label>Subject</mat-label><input matInput formControlName="subject" /></mat-form-field>
+            <mat-form-field appearance="outline"><mat-label>Customer phone</mat-label><input matInput formControlName="customerPhone" /></mat-form-field>
+            <mat-form-field appearance="outline"><mat-label>Customer name</mat-label><input matInput formControlName="customerName" /></mat-form-field>
+            <mat-form-field appearance="outline"><mat-label>Order number</mat-label><input matInput formControlName="orderNumber" /></mat-form-field>
+            <mat-form-field appearance="outline"><mat-label>Category</mat-label>
+              <mat-select formControlName="category">@for (c of categories; track c[0]) { <mat-option [value]="c[0]">{{ c[1] }}</mat-option> }</mat-select>
+            </mat-form-field>
+            <mat-form-field appearance="outline"><mat-label>Priority</mat-label>
+              <mat-select formControlName="priority">@for (p of priorities; track p) { <mat-option [value]="p">{{ p }}</mat-option> }</mat-select>
+            </mat-form-field>
+          </div>
+          <button mat-flat-button color="primary" type="submit">Open ticket</button>
+        </form>
+      </div>
+    </div>
+  </mat-tab>
+
+  <mat-tab label="Agent performance">
+    <div class="tab-body">
+      <div class="perf-kpis">
+        <div class="stat-card"><div class="label">Calls handled</div><div class="value">{{ totals().calls }}</div></div>
+        <div class="stat-card"><div class="label">Answer rate</div><div class="value">{{ totals().answerRate }}%</div></div>
+        <div class="stat-card"><div class="label">Tickets resolved</div><div class="value">{{ totals().ticketsResolved }}</div></div>
+        <div class="stat-card"><div class="label">Escalation rate</div><div class="value">{{ totals().escalationRate }}%</div></div>
+        <div class="stat-card"><div class="label">Overdue open</div><div class="value">{{ totals().overdueOpen }}</div></div>
+      </div>
+      <div class="table-card">
+        <table class="perf-table">
+          <thead><tr>
+            <th>Agent</th><th>Calls</th><th>Answer rate</th><th>Avg call</th><th>Confirmed</th><th>Callbacks owed</th>
+            <th>Tickets</th><th>Resolved</th><th>Escalated</th><th>Avg fix time</th><th>First reply</th><th>Overdue</th>
+          </tr></thead>
+          <tbody>
+            @for (a of perf(); track a.agent) {
+              <tr>
+                <td><strong>{{ a.agent }}</strong></td><td>{{ a.calls }}</td>
+                <td><span class="bar"><i [style.width.%]="a.answerRate"></i></span> {{ a.answerRate }}%</td>
+                <td>{{ a.avgCallSec ? mmss(a.avgCallSec) : '—' }}</td><td>{{ a.confirmed }}</td><td>{{ a.callbacksOwed }}</td>
+                <td>{{ a.ticketsOpened }}</td><td>{{ a.ticketsResolved }}</td><td>{{ a.escalated }} ({{ a.escalationRate }}%)</td>
+                <td>{{ a.avgResolutionHours === null ? '—' : a.avgResolutionHours + ' h' }}</td>
+                <td>{{ a.avgFirstResponseMin === null ? '—' : a.avgFirstResponseMin + ' min' }}</td>
+                <td [class.bad]="a.overdueOpen > 0">{{ a.overdueOpen }}</td>
+              </tr>
+            } @empty {
+              <tr><td colspan="12">No call or ticket activity yet.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </mat-tab>
+
   <mat-tab label="Calls">
     <div class="tab-body">
       <div class="filter-bar">
@@ -118,6 +259,14 @@
           <ng-container matColumnDef="disposition">
             <th mat-header-cell *matHeaderCellDef>Disposition</th>
             <td mat-cell *matCellDef="let row">{{ row.disposition }}</td>
+          </ng-container>
+          <ng-container matColumnDef="via">
+            <th mat-header-cell *matHeaderCellDef>Via</th>
+            <td mat-cell *matCellDef="let row">{{ row.channel === 'webrtc' ? 'In-browser' : row.channel === 'whatsapp' ? 'WhatsApp' : 'Phone' }}</td>
+          </ng-container>
+          <ng-container matColumnDef="duration">
+            <th mat-header-cell *matHeaderCellDef>Length</th>
+            <td mat-cell *matCellDef="let row">{{ row.durationSec ? mmss(row.durationSec) : '—' }}</td>
           </ng-container>
           <ng-container matColumnDef="agent">
             <th mat-header-cell *matHeaderCellDef>Agent</th>

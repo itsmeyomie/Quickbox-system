@@ -1,5 +1,6 @@
 import {
   CallRecord,
+  Ticket,
   MessageRecord,
   DashboardStats,
   DeliveryZone,
@@ -307,6 +308,60 @@ export const DEMO_MESSAGES: MessageRecord[] = [
     senderName: 'Kevin Otieno',
     providerRef: 'demo-sms-001',
     createdAt: demoNow,
+  },
+];
+
+const hoursAgo = (h: number): string => new Date(Date.now() - h * 3_600_000).toISOString();
+
+export const DEMO_TICKETS: Ticket[] = [
+  {
+    id: 'tkt-demo01',
+    orgId: 'org-quickbox',
+    number: 'TKT-0001',
+    subject: 'Parcel not delivered after 2 days',
+    category: 'delivery_delay',
+    priority: 'high',
+    status: 'escalated',
+    customerPhone: '+254711111102',
+    customerName: 'David Otieno',
+    orderNumber: 'QBC-NAI-000102',
+    agent: 'Kevin Otieno',
+    assignedTo: 'Supervisor',
+    escalationLevel: 1,
+    slaDueAt: hoursAgo(-3),
+    firstResponseAt: hoursAgo(11),
+    createdAt: hoursAgo(12),
+    updatedAt: hoursAgo(5),
+    events: [
+      { at: hoursAgo(12), actor: 'Kevin Otieno', action: 'created', detail: 'Parcel not delivered after 2 days' },
+      { at: hoursAgo(11), actor: 'Kevin Otieno', action: 'note', detail: 'Rider unreachable, will retry' },
+      { at: hoursAgo(5), actor: 'Kevin Otieno', action: 'escalated', detail: 'To Supervisor: rider still not answering' },
+    ],
+  },
+  {
+    id: 'tkt-demo02',
+    orgId: 'org-quickbox',
+    number: 'TKT-0002',
+    subject: 'COD amount different from the quote',
+    category: 'cod_dispute',
+    priority: 'normal',
+    status: 'resolved',
+    customerPhone: '+254711111101',
+    customerName: 'Jane Wanjiku',
+    agent: 'Kevin Otieno',
+    assignedTo: 'Kevin Otieno',
+    escalationLevel: 0,
+    slaDueAt: hoursAgo(-10),
+    firstResponseAt: hoursAgo(26),
+    resolvedAt: hoursAgo(22),
+    resolution: 'Merchant confirmed the corrected amount',
+    createdAt: hoursAgo(27),
+    updatedAt: hoursAgo(22),
+    events: [
+      { at: hoursAgo(27), actor: 'Kevin Otieno', action: 'created', detail: 'COD amount different from the quote' },
+      { at: hoursAgo(26), actor: 'Kevin Otieno', action: 'note', detail: 'Called merchant' },
+      { at: hoursAgo(22), actor: 'Kevin Otieno', action: 'resolved', detail: 'Merchant confirmed the corrected amount' },
+    ],
   },
 ];
 

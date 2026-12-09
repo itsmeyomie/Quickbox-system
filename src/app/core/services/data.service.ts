@@ -1,3 +1,14 @@
+import { agentPerformance, AgentStats } from '../domain/agent-stats';
+import {
+  addNote,
+  autoEscalate,
+  closeTicket,
+  createTicket,
+  escalateTicket,
+  reopenTicket,
+  resolveTicket,
+  startWork,
+} from '../domain/ticket-rules';
 import { inject, Injectable } from '@angular/core';
 import { DATA_STORE, IDataStore, IMemoryDataStore } from '../data/data-store.interface';
 import { MemoryDbStats } from '../data/memory-db.schema';
@@ -8,6 +19,9 @@ import {
   ALLOWED_TRANSITIONS,
   AuditEntry,
   CallRecord,
+  Ticket,
+  TicketPriority,
+  TicketCategory,
   FAILURE_REASON_LABELS,
   FailureReason,
   MessageChannel,
@@ -762,6 +776,74 @@ export class DataService {
     return list;
   }
 
+  getTickets(filters?: { status?: Ticket['status']; assignedTo?: string }): Ticket[] {
+    this.runAutoEscalation();
+    let list = this.store.getTickets();
+    if (filters?.status) list = list.filter((t) => t.status === filters.status);
+    if (filters?.assignedTo) list = list.filter((t) => t.assignedTo === filters.assignedTo);
+    return list;
+  }
+
+  private nextTicketNumber(): string {
+    return 'TKT-' + String(this.store.getTickets().length + 1).padStart(4, '0');
+  }
+
+  private requireTicket(id: string): Ticket {
+    const t = this.store.getTickets().find((x) => x.id === id);
+    if (!t) throw new Error('Ticket not found');
+    return t;
+  }
+
+  openTicket(input: {
+    subject: string;
+    description?: string;
+    category: TicketCategory;
+    priority: TicketPriority;
+    customerPhone: string;
+    customerName?: string;
+    saleId?: string;
+    orderNumber?: string;
+    callId?: string;
+    agent: string;
+  }): Ticket {
+    const { agent, ...rest } = input;
+    const t = createTicket(rest, {
+      orgId: this.store.getOrg().id,
+      actor: agent,
+      now: new Date().toISOString(),
+      id: `tkt-${crypto.randomUUID().slice(0, 8)}`,
+      number: this.nextTicketNumber(),
+    });
+    return this.store.saveTicket(t);
+  }
+
+  ticketAction(
+    id: string,
+    action: 'note' | 'start' | 'escalate' | 'resolve' | 'close' | 'reopen',
+    actor: string,
+    text = ''
+  ): Ticket {
+    const t = this.requireTicket(id);
+    const now = new Date().toISOString();
+    const next =
+      action === 'note' ? addNote(t, text, actor, now)
+      : action === 'start' ? startWork(t, actor, now)
+      : action === 'escalate' ? escalateTicket(t, text, actor, now)
+      : action === 'resolve' ? resolveTicket(t, text, actor, now)
+      : action === 'close' ? closeTicket(t, actor, now)
+      : reopenTicket(t, text, actor, now);
+    return this.store.saveTicket(next);
+  }
+
+  /** Runs the SLA check whenever tickets are read, so overdue ones move up without a timer. */
+  private runAutoEscalation(): void {
+    for (const t of autoEscalate(this.store.getTickets(), new Date().toISOString())) this.store.saveTicket(t);
+  }
+
+  getAgentPerformance(): AgentStats[] {
+    return agentPerformance(this.store.getCalls(), this.store.getTickets(), new Date().toISOString());
+  }
+
   getMessages(filters?: {
     channel?: MessageChannel;
     saleId?: string;
@@ -922,6 +1004,8 @@ export class DataService {
     durationSec?: number;
     agentName: string;
     notes?: string;
+    channel?: CallRecord['channel'];
+    ticketId?: string;
   }): CallRecord {
     const record: CallRecord = {
       id: `call-${crypto.randomUUID().slice(0, 8)}`,

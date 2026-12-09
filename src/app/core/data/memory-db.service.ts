@@ -4,6 +4,7 @@ import { normalizePhone } from '../utils/phone.util';
 import {
   computeDashboardStats,
   DEMO_CALLS,
+  DEMO_TICKETS,
   DEMO_MESSAGES,
   DEMO_DISPATCH_RUNS,
   DEMO_DISPATCHES,
@@ -36,6 +37,7 @@ import {
   AuditEntry,
   BinInventory,
   CallRecord,
+  Ticket,
   MessageRecord,
   DashboardStats,
   DeliveryZone,
@@ -73,6 +75,7 @@ interface MemoryState {
   dispatches: Map<string, Dispatch>;
   remittances: Map<string, RemittanceBatch>;
   calls: Map<string, CallRecord>;
+  tickets: Map<string, Ticket>;
   messages: Map<string, MessageRecord>;
   systemUsers: Map<string, SystemUser>;
   portalProfiles: Map<string, UserProfile>;
@@ -126,6 +129,7 @@ export class MemoryDbService {
       dispatches: new Map(),
       remittances: new Map(),
       calls: new Map(),
+      tickets: new Map(),
       messages: new Map(),
       systemUsers: new Map(),
       portalProfiles: new Map(),
@@ -301,6 +305,7 @@ export class MemoryDbService {
       updatedAt: this.state.lastUpdatedAt ?? new Date().toISOString(),
       remittances: [...this.state.remittances.values()],
       calls: [...this.state.calls.values()],
+      tickets: [...this.state.tickets.values()],
       messages: [...this.state.messages.values()],
       systemUsers: [...this.state.systemUsers.values()],
       portalProfiles: [...this.state.portalProfiles.values()],
@@ -338,6 +343,7 @@ export class MemoryDbService {
         (snapshot.remittances ?? []).map((r) => [r.id, structuredClone(r)])
       ),
       calls: new Map((snapshot.calls ?? []).map((c) => [c.id, structuredClone(c)])),
+      tickets: new Map((snapshot.tickets ?? []).map((c) => [c.id, structuredClone(c)])),
       messages: new Map((snapshot.messages ?? []).map((m) => [m.id, structuredClone(m)])),
       systemUsers: new Map(
         (snapshot.systemUsers ?? []).map((u) => [u.id, structuredClone(u)])
@@ -399,6 +405,7 @@ export class MemoryDbService {
     for (const d of DEMO_DISPATCHES) this.state.dispatches.set(d.id, structuredClone(d));
     for (const r of DEMO_REMITTANCES) this.state.remittances.set(r.id, structuredClone(r));
     for (const c of DEMO_CALLS) this.state.calls.set(c.id, structuredClone(c));
+    for (const t of DEMO_TICKETS) this.state.tickets.set(t.id, structuredClone(t));
     for (const m of DEMO_MESSAGES) this.state.messages.set(m.id, structuredClone(m));
     for (const u of DEMO_SYSTEM_USERS) this.state.systemUsers.set(u.id, structuredClone(u));
     this.seedPortalAuthFromDemo();
@@ -603,6 +610,19 @@ export class MemoryDbService {
     return [...this.state.calls.values()]
       .map((c) => structuredClone(c))
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  }
+
+  getTickets(): Ticket[] {
+    return [...this.state.tickets.values()]
+      .map((t) => structuredClone(t))
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  }
+
+  saveTicket(ticket: Ticket): Ticket {
+    const copy = structuredClone(ticket);
+    this.state.tickets.set(copy.id, copy);
+    this.touch();
+    return copy;
   }
 
   saveCall(record: CallRecord): CallRecord {
