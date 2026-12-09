@@ -349,6 +349,39 @@ describe('DataService money and workflow rules', () => {
     });
   });
 
+  describe('Returns and confirmation gate', () => {
+    it('lists failed orders in the returns queue and closes them when received', () => {
+      const sale = makeSale({ cod: 500, status: 'out_for_delivery' });
+      data.recordFailedDelivery(sale.id, 'refused');
+      expect(data.getReturnsQueue().map((s) => s.id)).toContain(sale.id);
+      const back = data.receiveReturn(sale.id);
+      expect(back.status).toBe('returned');
+      expect(data.getReturnsQueue().map((s) => s.id)).not.toContain(sale.id);
+    });
+
+    it('re-attempt sends a failed order back to pending', () => {
+      const sale = makeSale({ cod: 500, status: 'out_for_delivery' });
+      data.recordFailedDelivery(sale.id, 'not_home');
+      expect(data.reattemptFailed(sale.id).status).toBe('pending');
+    });
+
+    it('only failed orders can be received or re-attempted', () => {
+      const sale = makeSale({ cod: 500, status: 'confirmed' });
+      expect(() => data.receiveReturn(sale.id)).toThrow();
+      expect(() => data.reattemptFailed(sale.id)).toThrow();
+    });
+
+    it('an unconfirmed order cannot skip straight to dispatch', () => {
+      const sale = makeSale({ cod: 500, status: 'pending' });
+      expect(() => data.updateSaleStatus(sale.id, 'dispatched')).toThrow();
+    });
+
+    it('a delivered order cannot be changed afterwards', () => {
+      const sale = makeSale({ cod: 500, status: 'delivered' });
+      expect(() => data.updateSaleStatus(sale.id, 'pending')).toThrow();
+    });
+  });
+
   describe('Remittance batch lifecycle', () => {
     const saved = () =>
       data.saveRemittance(data.createRemittancePreview(merchant.id, today(), today()));

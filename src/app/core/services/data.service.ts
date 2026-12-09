@@ -377,6 +377,31 @@ export class DataService {
     return this.persistSale(sale);
   }
 
+  /** Failed orders still waiting to be received back at the warehouse. */
+  getReturnsQueue(): Sale[] {
+    return this.getSales().filter((s) => s.status === 'failed');
+  }
+
+  /** Warehouse confirms the parcel is physically back; closes the order as returned. */
+  receiveReturn(saleId: string, note?: string): Sale {
+    const sale = this.store.getSale(saleId);
+    if (!sale) throw new Error('Order not found');
+    if (sale.status !== 'failed') throw new Error('Only failed orders can be received as returns');
+    const updated = this.updateSaleStatus(saleId, 'returned', note?.trim() || 'Parcel received back');
+    if (!updated) throw new Error('Could not update the order');
+    return updated;
+  }
+
+  /** Re-open a failed order for another attempt (back to pending for call-centre re-confirmation). */
+  reattemptFailed(saleId: string, note?: string): Sale {
+    const sale = this.store.getSale(saleId);
+    if (!sale) throw new Error('Order not found');
+    if (sale.status !== 'failed') throw new Error('Only failed orders can be re-attempted');
+    const updated = this.updateSaleStatus(saleId, 'pending', note?.trim() || 'Re-attempt requested');
+    if (!updated) throw new Error('Could not update the order');
+    return updated;
+  }
+
   /** Driver reports a failed attempt; a reason is required. */
   recordFailedDelivery(saleId: string, reason: FailureReason, note?: string): Sale {
     const sale = this.store.getSale(saleId);

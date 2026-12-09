@@ -163,6 +163,11 @@ export const routes: Routes = [
           import('./features/admin/remittances/remittances-page.component').then((m) => m.RemittancesPageComponent),
       },
       {
+        path: 'returns',
+        loadComponent: () =>
+          import('./features/admin/returns/returns-page.component').then((m) => m.ReturnsPageComponent),
+      },
+      {
         path: 'audit',
         loadComponent: () =>
           import('./features/admin/audit/audit-page.component').then((m) => m.AuditPageComponent),
