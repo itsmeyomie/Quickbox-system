@@ -31,6 +31,7 @@ import { SaleProductsPipe } from '../../shared/sale-products.pipe';
     SaleProductsPipe,
   ],
   templateUrl: './driver-inbox.component.html',
+  styleUrl: './driver-inbox.component.scss',
 })
 export class DriverInboxComponent implements OnInit {
   private readonly auth = inject(AuthService);
