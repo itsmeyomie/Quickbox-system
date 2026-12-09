@@ -49,6 +49,7 @@ export const DEMO_PRODUCTS: Product[] = [
     sku: 'GB-BRACELET',
     name: 'Copper Bracelet',
     unitPrice: 2500,
+    reorderLevel: 20,
     active: true,
     createdAt: '2026-02-01T10:00:00Z',
   },
@@ -60,6 +61,7 @@ export const DEMO_PRODUCTS: Product[] = [
     sku: 'GB-RING',
     name: 'Owl Ring',
     unitPrice: 1800,
+    reorderLevel: 10,
     active: true,
     createdAt: '2026-02-01T10:00:00Z',
   },
@@ -71,15 +73,30 @@ export const DEMO_PRODUCTS: Product[] = [
     sku: 'TH-METER',
     name: 'Digital Angle Meter',
     unitPrice: 4200,
+    reorderLevel: 5,
     active: true,
     createdAt: '2026-03-01T10:00:00Z',
+  },
+  {
+    id: 'prod-004',
+    orgId: DEMO_ORG_ID,
+    merchantId: 'merchant-002',
+    merchantName: 'TechHub Store',
+    sku: 'TH-CABLE',
+    name: 'USB-C Charging Cable',
+    unitPrice: 900,
+    reorderLevel: 15,
+    active: true,
+    createdAt: '2026-03-05T10:00:00Z',
   },
 ];
 
 export const DEMO_BIN_INVENTORY: BinInventory[] = [
-  { id: 'inv-1', binId: 'bin-a1-01', productId: 'prod-001', quantity: 120, reserved: 8 },
-  { id: 'inv-2', binId: 'bin-a1-02', productId: 'prod-002', quantity: 45, reserved: 3 },
+  { id: 'inv-1', binId: 'bin-a1-01', productId: 'prod-001', quantity: 120, reserved: 0 },
+  { id: 'inv-2', binId: 'bin-a1-02', productId: 'prod-002', quantity: 8, reserved: 0 },
   { id: 'inv-3', binId: 'bin-b1-01', productId: 'prod-003', quantity: 30, reserved: 0 },
+  // Out of stock on purpose, so the empty-shelf alert and the shop's "sold out" state show up in the demo.
+  { id: 'inv-4', binId: 'bin-a2-01', productId: 'prod-004', quantity: 0, reserved: 0 },
 ];
 
 export const DEMO_STOCK_MOVEMENTS: StockMovement[] = [
