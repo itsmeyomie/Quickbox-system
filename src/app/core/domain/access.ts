@@ -47,3 +47,40 @@ export function can(actor: Actor, action: MoneyAction, sale?: Pick<Sale, 'assign
       return FINANCE_ROLES.includes(actor.role);
   }
 }
+
+export type SalesScope =
+  | { kind: 'all' }
+  | { kind: 'merchant'; merchantId: string }
+  | { kind: 'driver'; driverId: string };
+
+const ALL_ORDERS_ROLES = [
+  'super_admin',
+  'operations_manager',
+  'dispatch_manager',
+  'accountant',
+  'call_center',
+  'field_manager',
+];
+
+/**
+ * Which orders a signed-in user may read through the API.
+ * Staff: all of their company's orders. Merchant users: their own merchant's orders.
+ * Riders: their assigned orders. Customers and anything unknown: none (null).
+ */
+export function salesScope(actor: Actor): SalesScope | null {
+  if (ALL_ORDERS_ROLES.includes(actor.role)) return { kind: 'all' };
+  if ((actor.role === 'merchant_admin' || actor.role === 'merchant_staff') && actor.merchantId) {
+    return { kind: 'merchant', merchantId: actor.merchantId };
+  }
+  if (actor.role === 'driver' && actor.driverId) return { kind: 'driver', driverId: actor.driverId };
+  return null;
+}
+
+export function saleInScope(
+  scope: SalesScope,
+  sale: { merchantId?: string; assignedDriverId?: string }
+): boolean {
+  if (scope.kind === 'all') return true;
+  if (scope.kind === 'merchant') return sale.merchantId === scope.merchantId;
+  return sale.assignedDriverId === scope.driverId;
+}

@@ -1,4 +1,4 @@
-import { Actor, can } from './access';
+import { Actor, can, saleInScope, salesScope } from './access';
 
 describe('access rules', () => {
   const rider: Actor = { role: 'driver', driverId: 'd1' };
@@ -37,5 +37,31 @@ describe('access rules', () => {
     for (const role of ['merchant_admin', 'merchant_staff', 'call_center', 'customer']) {
       expect(can({ role }, 'delivery.complete', mine)).toBeFalse();
     }
+  });
+
+  describe('which orders a user may read', () => {
+    it('staff see everything in their company', () => {
+      for (const role of ['super_admin', 'operations_manager', 'dispatch_manager', 'accountant', 'call_center', 'field_manager']) {
+        expect(salesScope({ role })).toEqual({ kind: 'all' });
+      }
+    });
+
+    it('merchant users see only their merchant; riders only their orders', () => {
+      const m = salesScope({ role: 'merchant_staff', merchantId: 'm1' })!;
+      expect(m).toEqual({ kind: 'merchant', merchantId: 'm1' });
+      expect(saleInScope(m, { merchantId: 'm1' })).toBeTrue();
+      expect(saleInScope(m, { merchantId: 'm2' })).toBeFalse();
+      const d = salesScope(rider)!;
+      expect(saleInScope(d, { assignedDriverId: 'd1' })).toBeTrue();
+      expect(saleInScope(d, { assignedDriverId: 'd2' })).toBeFalse();
+      expect(saleInScope(d, {})).toBeFalse();
+    });
+
+    it('customers, unlinked merchants and unknown roles see nothing', () => {
+      expect(salesScope({ role: 'customer' })).toBeNull();
+      expect(salesScope({ role: 'merchant_admin' })).toBeNull();
+      expect(salesScope({ role: 'driver' })).toBeNull();
+      expect(salesScope({ role: 'mystery' })).toBeNull();
+    });
   });
 });

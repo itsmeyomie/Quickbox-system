@@ -4,6 +4,7 @@
  */
 import http from 'node:http';
 import { createApiApp } from '../functions/lib/api.js';
+import { saveSale } from '../functions/lib/store/memory-store.js';
 import { createMemoryAdapter } from '../functions/lib/shared/data-core/index.js';
 
 const NAMES = ['sales', 'merchants', 'remittances', 'audit'];
@@ -103,6 +104,50 @@ check('other company cannot preview acme merchant', (await call('POST', '/remitt
 const audit = (await acme.audit.list()).items;
 check('audit records the real names', audit.some((a) => a.actor === 'Pete' && a.action === 'delivery_recorded'), true);
 check('audit records finance actions', audit.filter((a) => a.actor === 'Fay').length >= 3, true);
+
+// ——— /v1 order reads (F-21: used to need no sign-in at all) ———
+const v1 = base.replace('/v2/money', '/v1');
+async function get(path, token) {
+  const res = await fetch(v1 + path, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  return { status: res.status, json: await res.json() };
+}
+const mk = (id, merchantId, assignedDriverId) => ({
+  id, orgId: 'acme', orderNumber: id.toUpperCase(), merchantId, status: 'pending', assignedDriverId,
+  customerName: 'Secret Name', customerPhone: '+254700000000', codAmount: 100, deliveryFee: 0,
+  deliveryAddress: { line1: 'Private Rd', city: 'Nairobi' }, lineItems: [], statusHistory: [],
+  createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+});
+await saveSale('acme', mk('v1a', 'm1', 'd1'));
+await saveSale('acme', mk('v1b', 'm2', 'd2'));
+await saveSale('globex', { ...mk('g1', 'm9', 'd9'), orgId: 'globex' });
+
+check('no token, no orders', (await get('/orgs/acme/sales', '')).status, 401);
+check('bad token, no orders', (await get('/orgs/acme/sales', 'nobody')).status, 401);
+check('no token, no single order', (await get('/orgs/acme/sales/v1a', '')).status, 401);
+const staff = await get('/orgs/acme/sales', 'ops');
+check('staff see their company', [staff.status, staff.json.sales?.map((s) => s.id).sort()], [200, ['v1a', 'v1b']]);
+check('other company is refused', (await get('/orgs/acme/sales', 'globex-fin')).status, 403);
+check('cannot read another company order by id', (await get('/orgs/globex/sales/g1', 'fin')).status, 403);
+const mer = await get('/orgs/acme/sales', 'merchant');
+check('merchant sees own orders only', [mer.status, mer.json.sales?.map((s) => s.id)], [200, ['v1a']]);
+const merOther = await get('/orgs/acme/sales?merchantId=m2', 'merchant');
+check('merchant cannot widen the filter', merOther.json.sales?.map((s) => s.id), ['v1a']);
+const rid = await get('/orgs/acme/sales', 'rider-1');
+check('rider sees own orders only', [rid.status, rid.json.sales?.map((s) => s.id)], [200, ['v1a']]);
+check('rider cannot open another rider order', (await get('/orgs/acme/sales/v1b', 'rider-1')).status, 404);
+check('merchant cannot open another merchant order', (await get('/orgs/acme/sales/v1b', 'merchant')).status, 404);
+check('own order opens', (await get('/orgs/acme/sales/v1a', 'merchant')).json.id, 'v1a');
+const health = await fetch(v1.replace('/v1', '/health')).then((r) => r.json());
+check('health reveals nothing but liveness', Object.keys(health).sort(), ['ok', 'service']);
+check('cache stats need sign-in', (await get('/cache/stats', '')).status, 401);
+check('cache stats are admin-only', (await get('/cache/stats', 'ops')).status, 403);
+
+// Without sign-in configured the routes stay closed.
+const closed = http.createServer(createApiApp());
+await new Promise((r) => closed.listen(0, r));
+const closedRes = await fetch(`http://127.0.0.1:${closed.address().port}/v1/orgs/acme/sales`);
+check('closed when auth is not configured', closedRes.status, 503);
+closed.close();
 
 server.close();
 if (failed) {

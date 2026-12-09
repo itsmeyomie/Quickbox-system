@@ -13,10 +13,24 @@ export class ServerCacheService {
   readonly enabled =
     environment.useServerCache === true && !environment.apiBaseUrl.includes('YOUR_PROJECT');
 
+  private tokenProvider: () => Promise<string | undefined> = async () => undefined;
+
+  /** Sign-in layer (Firebase Auth) registers how to get the user's current ID token. */
+  setTokenProvider(provider: () => Promise<string | undefined>): void {
+    this.tokenProvider = provider;
+  }
+
+  private async headers(): Promise<Record<string, string>> {
+    const token = await this.tokenProvider();
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  }
+
   async fetchStats(): Promise<ServerCacheStats | null> {
     if (!this.enabled) return null;
     try {
-      const res = await fetch(`${environment.apiBaseUrl.replace(/\/$/, '')}/v1/cache/stats`);
+      const res = await fetch(`${environment.apiBaseUrl.replace(/\/$/, '')}/v1/cache/stats`, {
+        headers: await this.headers(),
+      });
       if (!res.ok) return null;
       return (await res.json()) as ServerCacheStats;
     } catch {
@@ -36,7 +50,8 @@ export class ServerCacheService {
     const qs = params.toString();
     try {
       const res = await fetch(
-        `${environment.apiBaseUrl.replace(/\/$/, '')}/v1/orgs/${orgId}/sales${qs ? `?${qs}` : ''}`
+        `${environment.apiBaseUrl.replace(/\/$/, '')}/v1/orgs/${orgId}/sales${qs ? `?${qs}` : ''}`,
+        { headers: await this.headers() }
       );
       if (!res.ok) return null;
       const data = (await res.json()) as { sales: unknown[] };
