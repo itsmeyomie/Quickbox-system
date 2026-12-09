@@ -6,6 +6,12 @@
   border: 1px solid #e2e8f0;
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
 }
+.delivery-card-head > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 .delivery-card-head {
   display: flex;
   justify-content: space-between;

@@ -10,22 +10,28 @@
   align-items: flex-start;
   gap: 8px;
   padding: 18px;
-  background: #fff;
-  border-radius: 14px;
+  background: var(--qbc-gloss-card);
+  border-radius: 18px;
   text-decoration: none;
   color: #0f172a;
-  border: 1px solid #e2e8f0;
-  transition: border-color 0.15s, box-shadow 0.15s;
+  border: 1px solid var(--qbc-line);
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.05);
+  transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
 
   &.static {
     cursor: default;
   }
 
   mat-icon {
-    color: var(--qbc-primary);
-    font-size: 28px;
-    width: 28px;
-    height: 28px;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    font-size: 22px;
+    border-radius: 50%;
+    color: var(--qbc-on-primary);
+    background: radial-gradient(circle at 30% 25%, var(--qbc-primary-hi), var(--qbc-primary) 55%, var(--qbc-primary-lo));
+    box-shadow: 0 8px 16px var(--qbc-primary-glow), inset 0 2px 3px rgba(255, 255, 255, 0.6), inset 0 -3px 5px rgba(0, 0, 0, 0.18);
   }
 
   > span:first-of-type {

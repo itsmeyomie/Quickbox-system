@@ -5,6 +5,7 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { DataService } from '../../../core/services/data.service';
 import { MemoryDbStats } from '../../../core/data/memory-db.schema';
 import { environment } from '../../../../environments/environment';
+import { BrandThemeService, DEFAULT_BRAND } from '../../../core/services/brand-theme.service';
 import { PageHeaderComponent } from '../../../shared/page-header.component';
 
 @Component({
@@ -17,6 +18,9 @@ import { PageHeaderComponent } from '../../../shared/page-header.component';
 export class SettingsPageComponent implements OnInit {
   private readonly data = inject(DataService);
   private readonly snack = inject(MatSnackBar);
+  readonly brand = inject(BrandThemeService);
+  readonly presets = ['#f26522', '#2563eb', '#059669', '#7c3aed', '#e11d48', '#0f766e', '#d97706', '#0f172a'];
+  readonly defaultBrand = DEFAULT_BRAND;
 
   readonly org = this.data.getOrg();
   readonly dataBackend = environment.dataBackend;
@@ -24,6 +28,10 @@ export class SettingsPageComponent implements OnInit {
   readonly backendInfo = signal(this.data.getDataBackendInfo());
   readonly memoryStats = signal<MemoryDbStats | null>(null);
   readonly clientCache = signal(this.data.getClientCacheStats());
+
+  pickColour(value: string): void {
+    if (!this.brand.set(value)) this.snack.open('Enter a colour like #2563eb', 'OK', { duration: 3000 });
+  }
 
   ngOnInit(): void {
     this.refreshStats();

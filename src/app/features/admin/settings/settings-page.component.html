@@ -9,6 +9,34 @@
   <p>Currency: {{ org.currency }} · Timezone: {{ org.timezone }}</p>
 </div>
 
+<div class="table-card settings-block brand-card">
+  <h3>Brand colour</h3>
+  <p class="muted">Buttons, sidebar, badges and highlights follow this colour. Text on buttons switches to dark automatically on light colours.</p>
+  <div class="swatches">
+    @for (c of presets; track c) {
+      <button
+        type="button"
+        class="swatch"
+        [class.on]="brand.colour() === c"
+        [style.background]="c"
+        [attr.aria-label]="'Use brand colour ' + c"
+        (click)="pickColour(c)"
+      ></button>
+    }
+    <label class="custom">
+      Custom
+      <input type="color" [value]="brand.colour()" (input)="pickColour($any($event.target).value)" />
+    </label>
+    <button mat-stroked-button type="button" (click)="brand.reset()">Reset</button>
+  </div>
+  <div class="brand-sample">
+    <button mat-flat-button color="primary" type="button">Primary button</button>
+    <button mat-stroked-button color="primary" type="button">Secondary</button>
+    <span class="status-chip out_for_delivery">Out for delivery</span>
+    <span class="gloss-badge"><i class="material-icons">local_shipping</i></span>
+  </div>
+</div>
+
 <div class="table-card settings-block backend-card">
   <h3>Data backend</h3>
   @if (backendInfo(); as info) {

@@ -53,3 +53,45 @@ code {
     color: #0f172a;
   }
 }
+
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0 16px;
+}
+.swatch {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 3px solid #fff;
+  cursor: pointer;
+  box-shadow: 0 0 0 1px var(--qbc-line), 0 4px 10px rgba(0, 0, 0, 0.2);
+  &.on {
+    box-shadow: 0 0 0 2px var(--qbc-ink), 0 4px 10px rgba(0, 0, 0, 0.2);
+  }
+}
+.custom {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  color: var(--qbc-muted);
+  input {
+    width: 44px;
+    height: 36px;
+    border: 0;
+    padding: 0;
+    background: none;
+    cursor: pointer;
+  }
+}
+.brand-sample {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--qbc-line);
+}

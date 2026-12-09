@@ -1,4 +1,5 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { BrandThemeService } from './core/services/brand-theme.service';
 import { RouterOutlet } from '@angular/router';
 
 @Component({
@@ -8,4 +9,8 @@ import { RouterOutlet } from '@angular/router';
   template: `<router-outlet />`,
   styles: [`:host { display: block; min-height: 100vh; }`],
 })
-export class AppComponent {}
+export class AppComponent {
+  constructor() {
+    inject(BrandThemeService).init();
+  }
+}

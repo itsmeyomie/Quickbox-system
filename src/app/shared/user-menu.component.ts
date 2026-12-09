@@ -249,7 +249,7 @@ import { environment } from '../../environments/environment';
 
     .lang-chip.active {
       border-color: var(--qbc-primary);
-      background: rgba(241, 95, 34, 0.12);
+      background: var(--qbc-primary-light);
       color: var(--qbc-primary);
     }
 
@@ -366,6 +366,18 @@ export class UserMenuPanelComponent {
       touch-action: manipulation;
     }
 
+    .trigger {
+      letter-spacing: 0;
+      background: linear-gradient(180deg, #ffffff, #f3f5f9);
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08), inset 0 1px 0 #fff;
+    }
+
+    .trigger ::ng-deep .mdc-button__label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
     .trigger-mobile {
       padding: 4px !important;
       border-radius: 50%;
@@ -421,8 +433,9 @@ export class UserMenuPanelComponent {
       width: 36px;
       height: 36px;
       border-radius: 50%;
-      background: var(--qbc-primary);
-      color: #fff;
+      background: radial-gradient(circle at 30% 25%, var(--qbc-primary-hi), var(--qbc-primary) 55%, var(--qbc-primary-lo));
+      box-shadow: 0 4px 10px var(--qbc-primary-glow), inset 0 1px 2px rgba(255, 255, 255, 0.55);
+      color: var(--qbc-on-primary);
       font-size: 0.8rem;
       font-weight: 700;
       flex-shrink: 0;
