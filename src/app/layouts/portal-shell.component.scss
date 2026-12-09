@@ -196,3 +196,12 @@
     min-height: 48px;
   }
 }
+
+@media (max-width: 1200px) and (min-width: 769px) {
+  .sidebar {
+    width: 232px;
+  }
+  .content {
+    padding: 24px 20px 40px;
+  }
+}

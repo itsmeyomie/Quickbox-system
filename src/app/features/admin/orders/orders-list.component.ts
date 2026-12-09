@@ -3,6 +3,8 @@ import { SpacedCurrencyPipe as CurrencyPipe } from '../../../shared/spaced-curre
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { MatIconModule } from '@angular/material/icon';
+import { MatMenuModule } from '@angular/material/menu';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -30,6 +32,8 @@ import { SaleProductsPipe } from '../../../shared/sale-products.pipe';
     MatInputModule,
     MatSelectModule,
     MatCheckboxModule,
+    MatMenuModule,
+    MatIconModule,
     CurrencyPipe,
     DatePipe,
     KeyValuePipe,
@@ -57,10 +61,7 @@ export class OrdersListComponent implements OnInit {
     'select',
     'orderNumber',
     'customer',
-    'phone',
     'products',
-    'merchant',
-    'source',
     'status',
     'cod',
     'scheduled',

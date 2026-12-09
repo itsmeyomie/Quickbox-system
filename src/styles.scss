@@ -525,9 +525,16 @@ td.cell-products {
   &.rose { background: radial-gradient(circle at 30% 25%, #fda4af, #f43f5e 55%, #be123c); box-shadow: 0 8px 16px rgba(244, 63, 94, 0.35), inset 0 2px 3px rgba(255, 255, 255, 0.6), inset 0 -3px 5px rgba(0, 0, 0, 0.18); color: #fff; }
 }
 
-/* ---------- Tables: scroll inside the card, never out of it ---------- */
+/* ---------- Tables: scroll inside the card, never out of it ----------
+   Edge shadows appear only while there is more to scroll, so nothing is hidden silently. */
 .table-card {
   overflow-x: auto;
+  background:
+    linear-gradient(to right, #fff 30%, rgba(255, 255, 255, 0)) left center / 40px 100% no-repeat local,
+    linear-gradient(to left, #fff 30%, rgba(255, 255, 255, 0)) right center / 40px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, rgba(15, 23, 42, 0.18), rgba(15, 23, 42, 0)) left center / 14px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, rgba(15, 23, 42, 0.18), rgba(15, 23, 42, 0)) right center / 14px 100% no-repeat scroll,
+    var(--qbc-gloss-card);
 }
 
 table.mat-mdc-table {
@@ -568,20 +575,15 @@ table.mat-mdc-table {
     font-weight: 600;
     text-decoration: none;
   }
-  th.mat-column-actions,
-  td.mat-column-actions {
-    position: sticky;
-    right: 0;
-    z-index: 1;
-    background: #fff;
-    box-shadow: -10px 0 14px -10px rgba(15, 23, 42, 0.18);
-  }
   td.mat-column-actions {
     white-space: nowrap;
-    min-width: 230px;
+    min-width: 150px;
     > * {
       display: inline-flex;
       vertical-align: middle;
+    }
+    qbc-contact-actions {
+      flex-wrap: nowrap;
     }
     .mat-mdc-button {
       min-width: 0;
@@ -628,18 +630,6 @@ table.mat-mdc-table {
 }
 
 /* ---------- Phones ---------- */
-@media (max-width: 900px) {
-  table.mat-mdc-table {
-    th.mat-column-actions,
-    td.mat-column-actions {
-      position: static;
-      box-shadow: none;
-      background: transparent;
-      min-width: 0;
-    }
-  }
-}
-
 @media (max-width: 600px) {
   .card-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -720,4 +710,12 @@ code {
 .mdc-text-field__input,
 .mat-mdc-input-element {
   letter-spacing: normal !important;
+}
+
+/* ---------- Tablets and small laptops ---------- */
+@media (max-width: 1200px) {
+  table.mat-mdc-table .mat-mdc-cell,
+  table.mat-mdc-table .mat-mdc-header-cell {
+    padding: 0 8px;
+  }
 }
