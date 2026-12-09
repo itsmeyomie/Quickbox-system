@@ -832,16 +832,65 @@ export class MemoryDbService {
   saveStockMovement(movement: StockMovement): StockMovement {
     const copy = structuredClone(movement);
     this.state.stockMovements.set(copy.id, copy);
-    const inv = [...this.state.binInventory.values()].find(
-      (i) => i.binId === copy.binId && i.productId === copy.productId
-    );
-    if (inv && copy.binId) {
-      const delta = copy.type === 'out' ? -copy.quantity : copy.quantity;
-      inv.quantity = Math.max(0, inv.quantity + delta);
-      this.state.binInventory.set(inv.id, structuredClone(inv));
-    }
     this.touch();
     return copy;
+  }
+
+  saveProduct(product: Product): Product {
+    const copy = structuredClone(product);
+    this.state.products.set(copy.id, copy);
+    this.touch();
+    return copy;
+  }
+
+  deleteProduct(id: string): void {
+    this.state.products.delete(id);
+    this.touch();
+  }
+
+  saveBinInventory(row: BinInventory): BinInventory {
+    const copy = structuredClone(row);
+    this.state.binInventory.set(copy.id, copy);
+    this.touch();
+    return copy;
+  }
+
+  deleteBinInventory(id: string): void {
+    this.state.binInventory.delete(id);
+    this.touch();
+  }
+
+  saveWarehouse(warehouse: Warehouse): Warehouse {
+    const copy = structuredClone(warehouse);
+    this.state.warehouses.set(copy.id, copy);
+    this.touch();
+    return copy;
+  }
+
+  saveWarehouseRow(row: WarehouseRow): WarehouseRow {
+    const copy = structuredClone(row);
+    this.state.warehouseRows.set(copy.id, copy);
+    this.touch();
+    return copy;
+  }
+
+  saveWarehouseSection(section: WarehouseSection): WarehouseSection {
+    const copy = structuredClone(section);
+    this.state.warehouseSections.set(copy.id, copy);
+    this.touch();
+    return copy;
+  }
+
+  saveWarehouseBin(bin: WarehouseBin): WarehouseBin {
+    const copy = structuredClone(bin);
+    this.state.warehouseBins.set(copy.id, copy);
+    this.touch();
+    return copy;
+  }
+
+  deleteWarehouseBin(id: string): void {
+    this.state.warehouseBins.delete(id);
+    this.touch();
   }
 
   saveReceiveLog(log: ReceiveLog): ReceiveLog {

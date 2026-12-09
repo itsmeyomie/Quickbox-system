@@ -1,0 +1,29 @@
+<qbc-page-header
+  title="Stock count"
+  subtitle="Count what is physically on the shelf and enter it. Only differences are saved."
+  backLink="/admin/warehouse/products"
+  backLabel="← Products"
+/>
+
+<div class="table-card">
+  <table class="count-table">
+    <thead><tr><th>Warehouse</th><th>Bin</th><th>Product</th><th>System</th><th>Counted</th><th>Difference</th></tr></thead>
+    <tbody>
+      @for (l of lines(); track key(l)) {
+        <tr>
+          <td>{{ l.warehouseName }}</td><td>{{ l.binCode }}</td>
+          <td>{{ l.productName }} <small>{{ l.sku }}</small></td>
+          <td>{{ l.quantity }}</td>
+          <td><input type="number" min="0" class="count-input" [ngModel]="counted()[key(l)] ?? ''" (ngModelChange)="set(l, $event)" [attr.aria-label]="'Counted ' + l.productName" /></td>
+          <td [class.neg]="(diff(l) ?? 0) < 0" [class.pos]="(diff(l) ?? 0) > 0">{{ diff(l) === null ? '' : (diff(l)! > 0 ? '+' : '') + diff(l) }}</td>
+        </tr>
+      } @empty {
+        <tr><td colspan="6">No stock lines yet. Receive some stock first.</td></tr>
+      }
+    </tbody>
+  </table>
+</div>
+<div class="bar">
+  <span>{{ changes().length }} difference(s) to save</span>
+  <button mat-flat-button color="primary" type="button" [disabled]="!changes().length" (click)="apply()">Apply count</button>
+</div>

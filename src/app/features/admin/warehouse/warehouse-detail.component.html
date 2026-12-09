@@ -11,6 +11,8 @@
     <div><strong>Created</strong><span>{{ lay.warehouse.createdAt | date : 'mediumDate' }}</span></div>
   </div>
 
+  <div class="detail-actions"><button mat-flat-button color="primary" type="button" (click)="addBin()"><mat-icon>add</mat-icon> Add bin</button></div>
+
   <mat-accordion class="layout-acc">
     @for (row of lay.rows; track row.id) {
       <mat-expansion-panel>
@@ -29,6 +31,7 @@
                     <div class="bin-head">
                       <strong>{{ bin.code }}</strong>
                       <span class="muted">{{ bin.items.length }} SKU(s)</span>
+                      <button mat-icon-button type="button" aria-label="Delete bin" (click)="deleteBin(bin.id, bin.code)"><mat-icon>delete</mat-icon></button>
                     </div>
                     @if (bin.items.length) {
                       <ul class="inv-list">

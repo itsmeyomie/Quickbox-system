@@ -73,6 +73,33 @@ export class MemoryDataStoreService implements IMemoryDataStore {
   saveTicket(ticket: Parameters<MemoryDbService['saveTicket']>[0]) {
     return this.db.saveTicket(ticket);
   }
+  saveProduct(arg: Parameters<MemoryDbService['saveProduct']>[0]) {
+    return this.db.saveProduct(arg);
+  }
+  saveBinInventory(arg: Parameters<MemoryDbService['saveBinInventory']>[0]) {
+    return this.db.saveBinInventory(arg);
+  }
+  saveWarehouse(arg: Parameters<MemoryDbService['saveWarehouse']>[0]) {
+    return this.db.saveWarehouse(arg);
+  }
+  saveWarehouseRow(arg: Parameters<MemoryDbService['saveWarehouseRow']>[0]) {
+    return this.db.saveWarehouseRow(arg);
+  }
+  saveWarehouseSection(arg: Parameters<MemoryDbService['saveWarehouseSection']>[0]) {
+    return this.db.saveWarehouseSection(arg);
+  }
+  saveWarehouseBin(arg: Parameters<MemoryDbService['saveWarehouseBin']>[0]) {
+    return this.db.saveWarehouseBin(arg);
+  }
+  deleteProduct(id: string) {
+    this.db.deleteProduct(id);
+  }
+  deleteBinInventory(id: string) {
+    this.db.deleteBinInventory(id);
+  }
+  deleteWarehouseBin(id: string) {
+    this.db.deleteWarehouseBin(id);
+  }
   getMessages() {
     return this.db.getMessages();
   }

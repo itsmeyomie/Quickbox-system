@@ -14,7 +14,7 @@ import { PageHeaderComponent } from '../../../shared/page-header.component';
 })
 export class WarehouseHubComponent {
   private readonly data = inject(AsyncDataService).api;
-  readonly counts = signal({ warehouses: 0, products: 0, movements: 0, receipts: 0 });
+  readonly counts = signal({ warehouses: 0, products: 0, movements: 0, receipts: 0, toPick: 0, low: 0 });
   private readonly snack = inject(MatSnackBar);
 
   constructor() {
@@ -28,6 +28,8 @@ export class WarehouseHubComponent {
       products: (await this.data.getProducts()).length,
       movements: (await this.data.getStockMovements()).length,
       receipts: (await this.data.getReceiveLogs()).length,
+      toPick: (await this.data.getPickList()).length,
+      low: (await this.data.getLowStock()).length,
     });
   }
 }

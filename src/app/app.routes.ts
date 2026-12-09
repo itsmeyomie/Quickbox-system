@@ -220,6 +220,16 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'warehouse/pick-list',
+        loadComponent: () =>
+          import('./features/admin/warehouse/pick-list-page.component').then((m) => m.PickListPageComponent),
+      },
+      {
+        path: 'warehouse/stock-count',
+        loadComponent: () =>
+          import('./features/admin/warehouse/stock-count-page.component').then((m) => m.StockCountPageComponent),
+      },
+      {
         path: 'warehouse/receive-logs',
         loadComponent: () =>
           import('./features/admin/warehouse/receive-logs-page.component').then((m) => m.ReceiveLogsPageComponent),

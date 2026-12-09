@@ -5,6 +5,8 @@
   backLabel="← Warehouse"
 />
 
+<div class="toolbar"><button mat-flat-button color="primary" type="button" (click)="newReceipt()"><mat-icon>add</mat-icon> New receipt</button></div>
+
 <div class="table-card">
   <table mat-table [dataSource]="rows()">
     <ng-container matColumnDef="createdAt">

@@ -38,6 +38,8 @@ export interface Product {
   name: string;
   /** Unit selling price for web shop / catalog (optional). */
   unitPrice?: number;
+  /** Alert when total stock falls to this number or below. */
+  reorderLevel?: number;
   active: boolean;
   createdAt: string;
 }
@@ -51,6 +53,15 @@ export interface BinInventory {
 }
 
 export type StockMovementType = 'in' | 'out' | 'adjust' | 'transfer';
+
+/** Stock set aside for one order, remembered so it can be released, deducted or put back exactly. */
+export interface StockAllocation {
+  productId: string;
+  binId: string;
+  quantity: number;
+}
+
+export type SaleStockState = 'none' | 'reserved' | 'deducted' | 'returned';
 
 export interface StockMovement {
   id: string;
@@ -70,6 +81,8 @@ export interface ReceiveLogLine {
   productId: string;
   productName: string;
   quantity: number;
+  /** Bin the goods were shelved in. */
+  binId?: string;
 }
 
 export interface ReceiveLog {

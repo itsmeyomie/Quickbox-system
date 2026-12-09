@@ -1,0 +1,9 @@
+.pick-card { background: var(--qbc-gloss-card); border: 1px solid var(--qbc-line); border-radius: 20px; box-shadow: var(--qbc-shadow-card); padding: 18px 20px; margin-bottom: 14px; }
+header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; }
+ul { list-style: none; margin: 0; padding: 0; }
+li { display: grid; grid-template-columns: 28px 70px 1fr auto; align-items: center; gap: 10px; padding: 10px 6px; border-top: 1px solid var(--qbc-line); cursor: pointer; &.done { opacity: 0.55; .item { text-decoration: line-through; } } }
+.bin { font-weight: 700; color: var(--qbc-primary); }
+.item small { color: var(--qbc-muted); margin-left: 6px; }
+.qty { font-weight: 700; }
+footer { margin-top: 12px; }
+.muted, .empty { color: var(--qbc-muted); }

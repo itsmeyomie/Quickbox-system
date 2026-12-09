@@ -1,0 +1,41 @@
+<qbc-page-header
+  title="Pick list"
+  subtitle="Orders to pick, with the bin for each item. Tick items as you pick, then mark the order packed."
+  backLink="/admin/warehouse"
+  backLabel="← Warehouse"
+/>
+
+@for (o of orders(); track o.saleId) {
+  <section class="pick-card">
+    <header>
+      <div>
+        <strong>{{ o.orderNumber }}</strong>
+        <span class="muted"> · {{ o.customerName }}@if (o.merchantName) { · {{ o.merchantName }} }</span>
+      </div>
+      <span class="pill" [class.ok]="o.status === 'packed'" [class.warn]="o.status === 'picking'">{{ o.status }}</span>
+    </header>
+    <ul>
+      @for (l of o.lines; track $index) {
+        <li (click)="toggle(o.saleId, $index)" [class.done]="ticked().has(key(o.saleId, $index))">
+          <mat-icon>{{ ticked().has(key(o.saleId, $index)) ? 'check_box' : 'check_box_outline_blank' }}</mat-icon>
+          <span class="bin">{{ l.binCode }}</span>
+          <span class="item">{{ l.name }} <small>{{ l.sku }}</small></span>
+          <span class="qty">× {{ l.quantity }}</span>
+        </li>
+      }
+    </ul>
+    <footer>
+      @if (o.status === 'confirmed') {
+        <button mat-stroked-button type="button" (click)="move(o, 'picking')">Start picking</button>
+      }
+      @if (o.status === 'picking') {
+        <button mat-flat-button color="primary" type="button" [disabled]="!allTicked(o)" (click)="move(o, 'packed')">Mark packed</button>
+      }
+      @if (o.status === 'packed') {
+        <span class="muted">Packed. Ready for dispatch.</span>
+      }
+    </footer>
+  </section>
+} @empty {
+  <p class="empty">Nothing to pick. Orders appear here once they are confirmed and their stock is reserved.</p>
+}

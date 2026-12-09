@@ -719,3 +719,18 @@ code {
     padding: 0 8px;
   }
 }
+
+/* Small text pill for statuses (the .gloss-badge class is the round icon bubble). */
+.pill {
+  display: inline-block;
+  padding: 3px 11px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  background: #e0e7ff;
+  color: #3730a3;
+  text-transform: capitalize;
+  &.ok { background: #dcfce7; color: #15803d; }
+  &.off { background: #ffe4e6; color: #be123c; }
+  &.warn { background: #fef3c7; color: #b45309; }
+}

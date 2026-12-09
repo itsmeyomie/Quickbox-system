@@ -24,6 +24,16 @@
     <span>Stock movements</span>
     <span class="count">{{ counts().movements }} events</span>
   </a>
+  <a class="hub-card" routerLink="/admin/warehouse/pick-list">
+    <mat-icon>checklist</mat-icon>
+    <span>Pick list</span>
+    <span class="count">{{ counts().toPick }} orders to pick</span>
+  </a>
+  <a class="hub-card" routerLink="/admin/warehouse/stock-count">
+    <mat-icon>fact_check</mat-icon>
+    <span>Stock count</span>
+    <span class="count">{{ counts().low }} low on stock</span>
+  </a>
   <a class="hub-card" routerLink="/admin/warehouse/receive-logs">
     <mat-icon>inbox</mat-icon>
     <span>Receive logs</span>

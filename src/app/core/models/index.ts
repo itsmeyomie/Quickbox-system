@@ -83,6 +83,9 @@ export interface StatusChange {
 }
 
 export interface Sale {
+  /** Where this order's stock stands. Missing means the order does not touch warehouse stock. */
+  stockState?: import('./warehouse.models').SaleStockState;
+  stockAllocations?: import('./warehouse.models').StockAllocation[];
   id: string;
   orgId: string;
   orderNumber: string;
@@ -163,8 +166,11 @@ export interface AuditEntry {
     | 'payment_recorded'
     | 'remittance_saved'
     | 'remittance_paid'
-    | 'remittance_reversed';
-  entity: 'sale' | 'remittance';
+    | 'remittance_reversed'
+    | 'stock_changed'
+    | 'product_changed'
+    | 'warehouse_changed';
+  entity: 'sale' | 'remittance' | 'product' | 'warehouse';
   entityId: string;
   detail: string;
 }

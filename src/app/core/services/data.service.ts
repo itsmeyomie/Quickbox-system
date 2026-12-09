@@ -1,3 +1,11 @@
+import {
+  BinInventory,
+  ReceiveLog,
+  StockAllocation,
+  Warehouse,
+  WarehouseBin,
+} from '../models';
+import * as stock from '../domain/stock-rules';
 import { agentPerformance, AgentStats } from '../domain/agent-stats';
 import {
   addNote,
@@ -279,6 +287,7 @@ export class DataService {
     };
     if (status !== 'pending') {
       sale.statusHistory.push({ status, at: now, by: this.actor() });
+      this.syncSaleStock(sale, status);
     }
     return this.persistSale(sale);
   }
@@ -304,6 +313,7 @@ export class DataService {
     if (!allowed.includes(status) && sale.status !== status) {
       throw new Error(`Cannot transition from ${sale.status} to ${status}`);
     }
+    this.syncSaleStock(sale, status);
     const now = new Date().toISOString();
     const previous = sale.status;
     const change: StatusChange = { status, at: now, by: this.actor(), note };
@@ -1057,6 +1067,337 @@ export class DataService {
         now: new Date().toISOString(),
       }
     );
+  }
+
+  // ——— Warehouse: stock tied to orders ———
+
+  private newId(prefix: string): string {
+    return `${prefix}-${crypto.randomUUID().slice(0, 8)}`;
+  }
+
+  /** Order lines that match a warehouse product by SKU (and merchant). Lines with no match are not stock-managed. */
+  private stockLinesFor(sale: Sale): { productId: string; quantity: number }[] {
+    const products = this.store.getProducts();
+    const out: { productId: string; quantity: number }[] = [];
+    for (const item of sale.lineItems) {
+      if (!item.sku) continue;
+      const sku = item.sku.trim().toUpperCase();
+      const p = products.find((x) => x.sku.toUpperCase() === sku && (!x.merchantId || x.merchantId === sale.merchantId));
+      if (p && item.quantity > 0) out.push({ productId: p.id, quantity: item.quantity });
+    }
+    return out;
+  }
+
+  private commitStock(change: stock.StockChange, reference?: string, noteOverride?: string): void {
+    for (const r of change.rows) this.store.saveBinInventory(r);
+    const products = new Map(this.store.getProducts().map((p) => [p.id, p.name]));
+    const now = new Date().toISOString();
+    for (const m of change.movements) {
+      this.store.saveStockMovement({
+        id: this.newId('mv'),
+        productId: m.productId,
+        productName: products.get(m.productId),
+        binId: m.binId,
+        binCode: this.resolveBinLocation(m.binId).binCode,
+        type: m.type,
+        quantity: m.quantity,
+        reference: m.reference ?? reference,
+        note: noteOverride ?? m.note,
+        createdAt: now,
+        createdBy: this.actor(),
+      });
+    }
+  }
+
+  /**
+   * Keeps warehouse stock in step with an order's status:
+   * confirmed → reserve; cancelled → release; dispatched → take out; returned → put back.
+   * Throws (before anything changes) if there is not enough stock.
+   */
+  private syncSaleStock(sale: Sale, to: SaleStatus): void {
+    const lines = this.stockLinesFor(sale);
+    if (!lines.length) return;
+    const state = sale.stockState ?? 'none';
+    const inv = (): BinInventory[] => this.store.getBinInventory();
+    const reserveAll = (): StockAllocation[] => {
+      const allocs: StockAllocation[] = [];
+      let working = inv();
+      for (const l of lines) {
+        const plan = stock.planReserve(working, l.productId, l.quantity);
+        allocs.push(...plan);
+        working = working.map((r) => {
+          const hit = plan.find((a) => a.binId === r.binId && a.productId === r.productId);
+          return hit ? { ...r, reserved: r.reserved + hit.quantity } : r;
+        });
+      }
+      return allocs;
+    };
+    const dispatching = to === 'dispatched' || to === 'out_for_delivery';
+    if (state === 'none' && (to === 'confirmed' || to === 'picking' || to === 'packed' || dispatching)) {
+      const allocs = reserveAll();
+      this.commitStock(stock.reserve(inv(), allocs));
+      sale.stockAllocations = allocs;
+      sale.stockState = 'reserved';
+    }
+    const current = sale.stockState ?? 'none';
+    const allocs = sale.stockAllocations ?? [];
+    if (current === 'reserved' && dispatching) {
+      this.commitStock(stock.deduct(inv(), allocs, sale.orderNumber));
+      sale.stockState = 'deducted';
+    } else if (current === 'reserved' && to === 'cancelled') {
+      this.commitStock(stock.release(inv(), allocs));
+      sale.stockState = 'none';
+      sale.stockAllocations = [];
+    } else if (current === 'deducted' && (to === 'returned' || to === 'cancelled')) {
+      this.commitStock(stock.restock(inv(), allocs, sale.orderNumber));
+      sale.stockState = 'returned';
+    }
+  }
+
+  /** Orders waiting to be picked, with the bin each item comes from, sorted so a picker walks the aisle once. */
+  getPickList(): {
+    saleId: string;
+    orderNumber: string;
+    customerName: string;
+    merchantName?: string;
+    status: SaleStatus;
+    lines: { binCode: string; sku: string; name: string; quantity: number }[];
+  }[] {
+    const products = new Map(this.store.getProducts().map((p) => [p.id, p]));
+    const inv = this.store.getBinInventory();
+    const linesFor = (s: Sale): { binCode: string; sku: string; name: string; quantity: number }[] => {
+      if (s.stockState === 'reserved') {
+        return (s.stockAllocations ?? []).map((a) => ({
+          binCode: this.resolveBinLocation(a.binId).binCode,
+          sku: products.get(a.productId)?.sku ?? '',
+          name: products.get(a.productId)?.name ?? 'Unknown product',
+          quantity: a.quantity,
+        }));
+      }
+      // Not reserved yet (older orders): show where the stock would come from. Starting to pick reserves it.
+      return s.lineItems.map((item) => {
+        const match = this.stockLinesFor({ ...s, lineItems: [item] })[0];
+        let binCode = 'Not stocked';
+        if (match) {
+          try {
+            binCode = stock.planReserve(inv, match.productId, match.quantity).map((a) => this.resolveBinLocation(a.binId).binCode).join(', ');
+          } catch {
+            binCode = 'Short on stock';
+          }
+        }
+        return { binCode, sku: item.sku ?? '', name: item.name, quantity: item.quantity };
+      });
+    };
+    return this.store
+      .getSales()
+      .filter((s) => s.status === 'confirmed' || s.status === 'picking' || s.status === 'packed')
+      .map((s) => ({
+        saleId: s.id,
+        orderNumber: s.orderNumber,
+        customerName: s.customerName,
+        merchantName: s.merchantName,
+        status: s.status,
+        lines: linesFor(s).sort((x, y) => x.binCode.localeCompare(y.binCode)),
+      }))
+      .sort((a, b) => (a.lines[0]?.binCode ?? '').localeCompare(b.lines[0]?.binCode ?? ''));
+  }
+
+  // ——— Warehouse: products and stock editing ———
+
+  private productFromInput(input: stock.ProductInput, others: Product[]): stock.ProductInput & { merchantName?: string } {
+    const clean = stock.validateProduct(input, others);
+    const merchant = clean.merchantId ? this.store.getMerchant(clean.merchantId) : undefined;
+    return { ...clean, merchantName: merchant?.name };
+  }
+
+  createProduct(input: stock.ProductInput): Product {
+    const clean = this.productFromInput(input, this.store.getProducts());
+    const p: Product = {
+      id: this.newId('prod'),
+      orgId: this.store.getOrg().id,
+      active: true,
+      createdAt: new Date().toISOString(),
+      ...clean,
+    };
+    this.audit('product_changed', 'product', p.id, `Added ${p.sku} · ${p.name}`);
+    return this.store.saveProduct(p);
+  }
+
+  updateProduct(id: string, input: stock.ProductInput): Product {
+    const existing = this.store.getProduct(id);
+    if (!existing) throw new Error('Product not found');
+    const clean = this.productFromInput(input, this.store.getProducts().filter((p) => p.id !== id));
+    this.audit('product_changed', 'product', id, `Edited ${clean.sku} · ${clean.name}`);
+    return this.store.saveProduct({ ...existing, ...clean });
+  }
+
+  setProductActive(id: string, active: boolean): Product {
+    const existing = this.store.getProduct(id);
+    if (!existing) throw new Error('Product not found');
+    this.audit('product_changed', 'product', id, `${existing.sku} ${active ? 'activated' : 'deactivated'}`);
+    return this.store.saveProduct({ ...existing, active });
+  }
+
+  deleteProduct(id: string): void {
+    const existing = this.store.getProduct(id);
+    if (!existing) throw new Error('Product not found');
+    const sku = existing.sku.toUpperCase();
+    const used = this.store.getSales().some((s) => s.lineItems.some((i) => i.sku?.toUpperCase() === sku));
+    const why = stock.productDeleteBlocker(this.store.getBinInventory(), id, used);
+    if (why) throw new Error(why);
+    for (const r of this.store.getBinInventory().filter((x) => x.productId === id)) this.store.deleteBinInventory(r.id);
+    this.store.deleteProduct(id);
+    this.audit('product_changed', 'product', id, `Deleted ${existing.sku} · ${existing.name}`);
+  }
+
+  receiveStock(productId: string, binId: string, quantity: number, reference?: string): void {
+    this.requireProductAndBin(productId, binId);
+    this.commitStock(stock.receive(this.store.getBinInventory(), productId, binId, quantity, () => this.newId('inv'), reference?.trim() || undefined));
+    this.audit('stock_changed', 'product', productId, `Received ${quantity}`);
+  }
+
+  adjustStock(productId: string, binId: string, newQuantity: number, reason: string): void {
+    this.requireProductAndBin(productId, binId);
+    this.commitStock(stock.adjust(this.store.getBinInventory(), productId, binId, newQuantity, reason, () => this.newId('inv')));
+    this.audit('stock_changed', 'product', productId, `Count set to ${newQuantity}: ${reason.trim()}`);
+  }
+
+  transferStock(productId: string, fromBin: string, toBin: string, quantity: number, note?: string): void {
+    this.requireProductAndBin(productId, fromBin);
+    this.requireProductAndBin(productId, toBin);
+    this.commitStock(stock.transfer(this.store.getBinInventory(), productId, fromBin, toBin, quantity, () => this.newId('inv'), note?.trim() || undefined));
+    this.audit('stock_changed', 'product', productId, `Moved ${quantity} between bins`);
+  }
+
+  /** Removes a product from a bin entirely (stock must be counted down to zero first, with a reason). */
+  removeStockLine(productId: string, binId: string, reason: string): void {
+    const row = this.store.getBinInventory(binId).find((r) => r.productId === productId);
+    if (!row) throw new Error('Nothing stored for this product in that bin');
+    if (row.reserved > 0) throw new Error(`${row.reserved} are reserved for orders, so this line cannot be removed yet`);
+    if (row.quantity > 0) this.adjustStock(productId, binId, 0, reason);
+    this.store.deleteBinInventory(row.id);
+  }
+
+  /** Applies a physical stock count: every difference becomes an adjustment with the same reason. */
+  applyStockCount(lines: stock.CountLine[], reason: string): number {
+    const variances = stock.countVariance(this.store.getBinInventory(), lines);
+    for (const v of variances) this.adjustStock(v.productId, v.binId, v.counted, reason);
+    return variances.length;
+  }
+
+  getStockCountVariance(lines: stock.CountLine[]): stock.CountVariance[] {
+    return stock.countVariance(this.store.getBinInventory(), lines);
+  }
+
+  getLowStock(): stock.LowStockItem[] {
+    return stock.lowStock(this.store.getProducts(), this.store.getBinInventory());
+  }
+
+  getBinOptions(): { id: string; code: string; warehouseId: string; warehouseName: string; label: string }[] {
+    const out: { id: string; code: string; warehouseId: string; warehouseName: string; label: string }[] = [];
+    for (const wh of this.store.getWarehouses().filter((w) => w.active)) {
+      for (const row of this.store.getWarehouseRows(wh.id)) {
+        for (const sec of this.store.getWarehouseSections(row.id)) {
+          for (const bin of this.store.getWarehouseBins(sec.id)) {
+            out.push({ id: bin.id, code: bin.code, warehouseId: wh.id, warehouseName: wh.name, label: `${wh.name} · ${bin.code}` });
+          }
+        }
+      }
+    }
+    return out.sort((a, b) => a.label.localeCompare(b.label));
+  }
+
+  private requireProductAndBin(productId: string, binId: string): void {
+    if (!this.store.getProduct(productId)) throw new Error('Product not found');
+    if (!this.getBinOptions().some((b) => b.id === binId)) throw new Error('Choose a bin in an active warehouse');
+  }
+
+  /** Records a goods-received note and shelves each line in its bin. */
+  createReceiveLog(input: {
+    warehouseId: string;
+    merchantId?: string;
+    reference: string;
+    lines: { productId: string; binId: string; quantity: number }[];
+  }): ReceiveLog {
+    if (!input.lines.length) throw new Error('Add at least one product');
+    if (!input.reference.trim()) throw new Error('Reference is required (e.g. delivery note number)');
+    const wh = this.store.getWarehouse(input.warehouseId);
+    if (!wh) throw new Error('Warehouse not found');
+    const binIds = new Set(this.getBinOptions().filter((b) => b.warehouseId === wh.id).map((b) => b.id));
+    for (const l of input.lines) if (!binIds.has(l.binId)) throw new Error('Every line needs a bin in this warehouse');
+    // Apply line by line so two lines for the same bin add up.
+    for (const l of input.lines) this.receiveStock(l.productId, l.binId, l.quantity, input.reference);
+    const products = new Map(this.store.getProducts().map((p) => [p.id, p.name]));
+    return this.store.saveReceiveLog({
+      id: this.newId('rcv'),
+      warehouseId: wh.id,
+      warehouseName: wh.name,
+      merchantId: input.merchantId,
+      reference: input.reference.trim(),
+      status: 'completed',
+      lineItems: input.lines.map((l) => ({ productId: l.productId, productName: products.get(l.productId) ?? '', quantity: l.quantity, binId: l.binId })),
+      createdAt: new Date().toISOString(),
+    });
+  }
+
+  // ——— Warehouse: sites and bins ———
+
+  createWarehouse(input: { name: string; code: string; address?: string }): Warehouse {
+    const name = input.name.trim();
+    const code = input.code.trim().toUpperCase();
+    if (name.length < 2 || !code) throw new Error('Name and code are required');
+    if (this.store.getWarehouses().some((w) => w.code.toUpperCase() === code)) throw new Error(`Code ${code} is already used`);
+    const w: Warehouse = { id: this.newId('wh'), orgId: this.store.getOrg().id, name, code, address: input.address?.trim() || undefined, active: true, createdAt: new Date().toISOString() };
+    this.audit('warehouse_changed', 'warehouse', w.id, `Added ${name}`);
+    return this.store.saveWarehouse(w);
+  }
+
+  updateWarehouse(id: string, input: { name: string; code: string; address?: string }): Warehouse {
+    const w = this.store.getWarehouse(id);
+    if (!w) throw new Error('Warehouse not found');
+    const code = input.code.trim().toUpperCase();
+    if (input.name.trim().length < 2 || !code) throw new Error('Name and code are required');
+    if (this.store.getWarehouses().some((x) => x.id !== id && x.code.toUpperCase() === code)) throw new Error(`Code ${code} is already used`);
+    this.audit('warehouse_changed', 'warehouse', id, `Edited ${input.name.trim()}`);
+    return this.store.saveWarehouse({ ...w, name: input.name.trim(), code, address: input.address?.trim() || undefined });
+  }
+
+  /** Switching a warehouse off is refused while it still holds stock. */
+  setWarehouseActive(id: string, active: boolean): Warehouse {
+    const w = this.store.getWarehouse(id);
+    if (!w) throw new Error('Warehouse not found');
+    if (!active) {
+      const binIds = new Set(this.getBinOptions().filter((b) => b.warehouseId === id).map((b) => b.id));
+      if (this.store.getBinInventory().some((r) => binIds.has(r.binId) && (r.quantity > 0 || r.reserved > 0))) {
+        throw new Error('This warehouse still holds stock. Move it to another warehouse first.');
+      }
+    }
+    this.audit('warehouse_changed', 'warehouse', id, `${w.name} ${active ? 'activated' : 'deactivated'}`);
+    return this.store.saveWarehouse({ ...w, active });
+  }
+
+  /** Adds a bin. A first row and section are created automatically if the warehouse has none. */
+  addBin(warehouseId: string, code: string): WarehouseBin {
+    const wh = this.store.getWarehouse(warehouseId);
+    if (!wh) throw new Error('Warehouse not found');
+    const clean = code.trim().toUpperCase();
+    if (!clean) throw new Error('Bin code is required');
+    if (this.getBinOptions().concat().some((b) => b.warehouseId === warehouseId && b.code.toUpperCase() === clean)) {
+      throw new Error(`Bin ${clean} already exists here`);
+    }
+    let row = this.store.getWarehouseRows(warehouseId)[0];
+    if (!row) row = this.store.saveWarehouseRow({ id: this.newId('row'), warehouseId, name: 'Row A', sortOrder: 1 });
+    let section = this.store.getWarehouseSections(row.id)[0];
+    if (!section) section = this.store.saveWarehouseSection({ id: this.newId('sec'), rowId: row.id, name: 'Section 1', sortOrder: 1 });
+    const bins = this.store.getWarehouseBins(section.id);
+    return this.store.saveWarehouseBin({ id: this.newId('bin'), sectionId: section.id, code: clean, sortOrder: bins.length + 1 });
+  }
+
+  deleteBin(binId: string): void {
+    const busy = this.store.getBinInventory(binId).some((r) => r.quantity > 0 || r.reserved > 0);
+    if (busy) throw new Error('This bin still holds stock. Move or count it down to zero first.');
+    for (const r of this.store.getBinInventory(binId)) this.store.deleteBinInventory(r.id);
+    this.store.deleteWarehouseBin(binId);
   }
 
   // ——— Warehouse ———

@@ -1,55 +1,58 @@
 <qbc-page-header
   title="Products & warehouse stock"
-  subtitle="Totals by SKU and every bin quantity across your warehouses."
+  subtitle="Add, edit and count products; receive, move and write off stock."
   backLink="/admin/warehouse"
   backLabel="← Warehouse"
 />
 
+@if (lowStock().length) {
+  <div class="low-banner" role="status">
+    <mat-icon>warning</mat-icon>
+    <div>
+      <strong>{{ lowStock().length }} product(s) running low:</strong>
+      @for (l of lowStock(); track l.productId; let last = $last) {
+        {{ l.name }} ({{ l.available }} left, alert at {{ l.reorderLevel }}){{ last ? '' : ', ' }}
+      }
+    </div>
+  </div>
+}
+
 <div class="toolbar">
   <mat-form-field appearance="outline" class="search-field" subscriptSizing="dynamic">
     <mat-label>Search</mat-label>
-    <input
-      matInput
-      [value]="search()"
-      (input)="onSearch($event)"
-      placeholder="SKU, name, merchant, warehouse, bin…"
-    />
+    <input matInput [value]="search()" (input)="onSearch($event)" placeholder="SKU, name, warehouse, bin…" />
   </mat-form-field>
-  <button mat-stroked-button type="button" (click)="refresh()">Refresh</button>
+  <button mat-flat-button color="primary" type="button" (click)="addProduct()"><mat-icon>add</mat-icon> Add product</button>
+  <button mat-stroked-button type="button" (click)="receive()"><mat-icon>move_to_inbox</mat-icon> Receive stock</button>
+  <a mat-stroked-button routerLink="/admin/warehouse/stock-count"><mat-icon>fact_check</mat-icon> Stock count</a>
 </div>
 
 <section class="section">
   <h2 class="section-title">Totals by product</h2>
-  <p class="section-hint">On hand is the sum of physical quantity in all bins. Available = on hand minus reserved.</p>
+  <p class="section-hint">On hand is everything physically in bins. Available = on hand minus reserved for confirmed orders.</p>
   <div class="table-card">
     <table mat-table [dataSource]="filteredRows()">
-      <ng-container matColumnDef="sku">
-        <th mat-header-cell *matHeaderCellDef>SKU</th>
-        <td mat-cell *matCellDef="let p">{{ p.sku }}</td>
+      <ng-container matColumnDef="sku"><th mat-header-cell *matHeaderCellDef>SKU</th><td mat-cell *matCellDef="let p">{{ p.sku }}</td></ng-container>
+      <ng-container matColumnDef="name"><th mat-header-cell *matHeaderCellDef>Product</th><td mat-cell *matCellDef="let p">{{ p.name }}</td></ng-container>
+      <ng-container matColumnDef="merchant"><th mat-header-cell *matHeaderCellDef>Merchant</th><td mat-cell *matCellDef="let p">{{ p.merchantName || '—' }}</td></ng-container>
+      <ng-container matColumnDef="onHand"><th mat-header-cell *matHeaderCellDef>On hand</th><td mat-cell *matCellDef="let p">{{ onHand(p.id) }}</td></ng-container>
+      <ng-container matColumnDef="reserved"><th mat-header-cell *matHeaderCellDef>Reserved</th><td mat-cell *matCellDef="let p">{{ reserved(p.id) }}</td></ng-container>
+      <ng-container matColumnDef="available"><th mat-header-cell *matHeaderCellDef>Available</th><td mat-cell *matCellDef="let p"><span [class.low]="isLow(p.id)">{{ available(p.id) }}</span></td></ng-container>
+      <ng-container matColumnDef="status">
+        <th mat-header-cell *matHeaderCellDef>Status</th>
+        <td mat-cell *matCellDef="let p"><span class="pill" [class.ok]="p.active" [class.off]="!p.active">{{ p.active ? 'Active' : 'Inactive' }}</span></td>
       </ng-container>
-      <ng-container matColumnDef="name">
-        <th mat-header-cell *matHeaderCellDef>Product</th>
-        <td mat-cell *matCellDef="let p">{{ p.name }}</td>
-      </ng-container>
-      <ng-container matColumnDef="merchant">
-        <th mat-header-cell *matHeaderCellDef>Merchant</th>
-        <td mat-cell *matCellDef="let p">{{ p.merchantName || '—' }}</td>
-      </ng-container>
-      <ng-container matColumnDef="onHand">
-        <th mat-header-cell *matHeaderCellDef>On hand</th>
-        <td mat-cell *matCellDef="let p">{{ onHand(p.id) }}</td>
-      </ng-container>
-      <ng-container matColumnDef="reserved">
-        <th mat-header-cell *matHeaderCellDef>Reserved</th>
-        <td mat-cell *matCellDef="let p">{{ reserved(p.id) }}</td>
-      </ng-container>
-      <ng-container matColumnDef="available">
-        <th mat-header-cell *matHeaderCellDef>Available</th>
-        <td mat-cell *matCellDef="let p">{{ available(p.id) }}</td>
-      </ng-container>
-      <ng-container matColumnDef="active">
-        <th mat-header-cell *matHeaderCellDef>Active</th>
-        <td mat-cell *matCellDef="let p">{{ p.active ? 'Yes' : 'No' }}</td>
+      <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef></th>
+        <td mat-cell *matCellDef="let p">
+          <button mat-icon-button type="button" [matMenuTriggerFor]="pm" aria-label="Product actions"><mat-icon>more_vert</mat-icon></button>
+          <mat-menu #pm="matMenu">
+            <button mat-menu-item type="button" (click)="editProduct(p)"><mat-icon>edit</mat-icon><span>Edit details</span></button>
+            <button mat-menu-item type="button" (click)="receive(p)"><mat-icon>move_to_inbox</mat-icon><span>Receive stock</span></button>
+            <button mat-menu-item type="button" (click)="toggleActive(p)"><mat-icon>{{ p.active ? 'block' : 'check_circle' }}</mat-icon><span>{{ p.active ? 'Deactivate' : 'Activate' }}</span></button>
+            <button mat-menu-item type="button" (click)="deleteProduct(p)"><mat-icon>delete</mat-icon><span>Delete</span></button>
+          </mat-menu>
+        </td>
       </ng-container>
       <tr mat-header-row *matHeaderRowDef="columns"></tr>
       <tr mat-row *matRowDef="let row; columns: columns"></tr>
@@ -59,40 +62,26 @@
 
 <section class="section">
   <h2 class="section-title">Stock by warehouse & bin</h2>
-  <p class="section-hint">Each row is one product in one bin. Use search to narrow by warehouse or bin code.</p>
+  <p class="section-hint">Each row is one product in one bin. Use the menu to set a count, move stock or write a line off.</p>
   <div class="table-card">
     <table mat-table [dataSource]="filteredLocationRows()">
-      <ng-container matColumnDef="warehouse">
-        <th mat-header-cell *matHeaderCellDef>Warehouse</th>
-        <td mat-cell *matCellDef="let r">{{ r.warehouseName }}</td>
-      </ng-container>
-      <ng-container matColumnDef="bin">
-        <th mat-header-cell *matHeaderCellDef>Bin</th>
-        <td mat-cell *matCellDef="let r">{{ r.binCode }}</td>
-      </ng-container>
-      <ng-container matColumnDef="sku">
-        <th mat-header-cell *matHeaderCellDef>SKU</th>
-        <td mat-cell *matCellDef="let r">{{ r.sku }}</td>
-      </ng-container>
-      <ng-container matColumnDef="product">
-        <th mat-header-cell *matHeaderCellDef>Product</th>
-        <td mat-cell *matCellDef="let r">{{ r.productName }}</td>
-      </ng-container>
-      <ng-container matColumnDef="merchant">
-        <th mat-header-cell *matHeaderCellDef>Merchant</th>
-        <td mat-cell *matCellDef="let r">{{ r.merchantName || '—' }}</td>
-      </ng-container>
-      <ng-container matColumnDef="quantity">
-        <th mat-header-cell *matHeaderCellDef>Qty</th>
-        <td mat-cell *matCellDef="let r">{{ r.quantity }}</td>
-      </ng-container>
-      <ng-container matColumnDef="reserved">
-        <th mat-header-cell *matHeaderCellDef>Reserved</th>
-        <td mat-cell *matCellDef="let r">{{ r.reserved }}</td>
-      </ng-container>
-      <ng-container matColumnDef="available">
-        <th mat-header-cell *matHeaderCellDef>Available</th>
-        <td mat-cell *matCellDef="let r">{{ lineAvailable(r) }}</td>
+      <ng-container matColumnDef="warehouse"><th mat-header-cell *matHeaderCellDef>Warehouse</th><td mat-cell *matCellDef="let r">{{ r.warehouseName }}</td></ng-container>
+      <ng-container matColumnDef="bin"><th mat-header-cell *matHeaderCellDef>Bin</th><td mat-cell *matCellDef="let r">{{ r.binCode }}</td></ng-container>
+      <ng-container matColumnDef="sku"><th mat-header-cell *matHeaderCellDef>SKU</th><td mat-cell *matCellDef="let r">{{ r.sku }}</td></ng-container>
+      <ng-container matColumnDef="product"><th mat-header-cell *matHeaderCellDef>Product</th><td mat-cell *matCellDef="let r">{{ r.productName }}</td></ng-container>
+      <ng-container matColumnDef="quantity"><th mat-header-cell *matHeaderCellDef>Qty</th><td mat-cell *matCellDef="let r">{{ r.quantity }}</td></ng-container>
+      <ng-container matColumnDef="reserved"><th mat-header-cell *matHeaderCellDef>Reserved</th><td mat-cell *matCellDef="let r">{{ r.reserved }}</td></ng-container>
+      <ng-container matColumnDef="available"><th mat-header-cell *matHeaderCellDef>Available</th><td mat-cell *matCellDef="let r">{{ lineAvailable(r) }}</td></ng-container>
+      <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef></th>
+        <td mat-cell *matCellDef="let r">
+          <button mat-icon-button type="button" [matMenuTriggerFor]="lm" aria-label="Stock actions"><mat-icon>more_vert</mat-icon></button>
+          <mat-menu #lm="matMenu">
+            <button mat-menu-item type="button" (click)="adjust(r)"><mat-icon>edit_note</mat-icon><span>Set count</span></button>
+            <button mat-menu-item type="button" (click)="move(r)"><mat-icon>swap_horiz</mat-icon><span>Move to another bin</span></button>
+            <button mat-menu-item type="button" (click)="removeLine(r)"><mat-icon>delete</mat-icon><span>Remove line</span></button>
+          </mat-menu>
+        </td>
       </ng-container>
       <tr mat-header-row *matHeaderRowDef="locationColumns"></tr>
       <tr mat-row *matRowDef="let row; columns: locationColumns"></tr>

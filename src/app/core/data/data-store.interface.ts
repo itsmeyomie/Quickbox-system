@@ -71,7 +71,17 @@ export interface IDataStore {
   getBinInventory(binId?: string): BinInventory[];
   getStockMovements(): StockMovement[];
   getReceiveLogs(): ReceiveLog[];
+  /** Writes the movement to the log only; stock rows are saved separately with saveBinInventory. */
   saveStockMovement(movement: StockMovement): StockMovement;
+  saveProduct(product: Product): Product;
+  deleteProduct(id: string): void;
+  saveBinInventory(row: BinInventory): BinInventory;
+  deleteBinInventory(id: string): void;
+  saveWarehouse(warehouse: Warehouse): Warehouse;
+  saveWarehouseRow(row: WarehouseRow): WarehouseRow;
+  saveWarehouseSection(section: WarehouseSection): WarehouseSection;
+  saveWarehouseBin(bin: WarehouseBin): WarehouseBin;
+  deleteWarehouseBin(id: string): void;
   saveReceiveLog(log: ReceiveLog): ReceiveLog;
   getIntegrations(type?: IntegrationConnection['type']): IntegrationConnection[];
   getIntegration(id: string): IntegrationConnection | undefined;
